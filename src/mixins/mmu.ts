@@ -132,10 +132,6 @@ export default class MmuMixin extends Vue {
     return ['printing', 'pause_locked', 'paused'].includes(this.printState)
   }
 
-  get isMmuPaused(): boolean {
-    return this.mmuState?.is_paused ?? false
-  }
-
   get isMmuPausedAndLocked(): boolean {
     return ['pause_locked'].includes(this.printState)
   }
@@ -395,7 +391,7 @@ export default class MmuMixin extends Vue {
   readonly ACTION_LOADING = 'Loading'
   readonly ACTION_LOADING_EXTRUDER = 'Loading Ext'
   readonly ACTION_UNLOADING = 'Unloading'
-  readonly ACTION_UNLOADING_EXTRUDER = 'Unloading Ext'
+  readonly ACTION_UNLOADING_EXTRUDER = 'Exiting Ext'
   readonly ACTION_FORMING_TIP = 'Forming Tip'
   readonly ACTION_CUTTING_TIP = 'Cutting Tip'
   readonly ACTION_HEATING = 'Heating'
@@ -404,10 +400,6 @@ export default class MmuMixin extends Vue {
   readonly ACTION_SELECTING = 'Selecting'
   readonly ACTION_CUTTING_FILAMENT = 'Cutting Filament'
   readonly ACTION_PURGING = 'Purging'
-
-  get hasBypass(): boolean {
-    return this.mmuState?.has_bypass ?? false
-  }
 
   // Happy Hare 3.x never reports the bypass filament. `gate_vendor` was added in 4.0.
   get supportsBypassFilament(): boolean {
@@ -435,20 +427,8 @@ export default class MmuMixin extends Vue {
     return this.mmuState?.sync_feedback_bias_modelled ?? 0
   }
 
-  get clogDetectionEnabled(): boolean {
-    return this.mmuState?.clog_detection_enabled !== 0
-  }
-
-  get endlessSpoolEnabled(): boolean {
-    return this.mmuState?.endless_spool_enabled !== 0
-  }
-
   get reasonForPause(): string {
     return this.mmuState?.reason_for_pause ?? ''
-  }
-
-  get extruderFilamentRemaining(): number {
-    return this.mmuState?.extruder_filament_remaining ?? 0
   }
 
   get spoolmanSupport(): string {
@@ -462,10 +442,6 @@ export default class MmuMixin extends Vue {
 
   get sensors(): Record<string, boolean | null> {
     return this.mmuState?.sensors ?? {}
-  }
-
-  get espoolerActive(): string {
-    return this.mmuState?.espooler_active ?? ''
   }
 
   readonly ESPOOLER_REWIND = 'rewind'
@@ -525,13 +501,20 @@ export default class MmuMixin extends Vue {
       ?.mmu_calibration_bowden_lengths
   }
 
-  get varsFilamentRemaining(): string {
+  get filamentCutFragment(): number {
     return (
-      this.$typedState.printer.printer.save_variables?.variables?.mmu_state_filament_remaining ?? 0
+      this.mmuState?.filament_cut_fragment ??
+      this.mmuState?.filament_remaining ??
+      this.$typedState.printer.printer.save_variables?.variables?.mmu_state_filament_remaining ??
+      0
     )
   }
 
-  get varsFilamentRemainingColor(): string {
+  get filamentRemainingColor(): string {
+    if (this.mmuState?.filament_remaining_color != null) {
+      return this.fromColorString(this.mmuState.filament_remaining_color)
+    }
+
     const color =
       this.$typedState.printer.printer.save_variables?.variables
         ?.mmu_state_filament_remaining_color ?? ''
