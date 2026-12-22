@@ -1422,6 +1422,10 @@ app:
       last_error: Last Error
       neutral: Neutral
       pre_gate: Pre-Gate
+      sensor_entry: Entry
+      sensor_exit: Exit
+      sensor_hub: Hub
+      sensor_shared_exit: Shared Exit
       status: Status
       tangle: TANGLE
       tension: Tension

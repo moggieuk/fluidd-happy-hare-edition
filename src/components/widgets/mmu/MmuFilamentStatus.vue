@@ -291,40 +291,40 @@
         font-size: 16;
       "
     >
-      <g v-if="hasSensor('mmu_pre_gate')">
+      <g v-if="hasSensor(SENSOR_ENTRY)">
         <circle
           cx="258"
           cy="50"
           r="8"
           style="stroke-width: 1"
-          :class="sensorClass('mmu_pre_gate')"
+          :class="sensorClass(SENSOR_ENTRY)"
         />
         <text
           x="278"
           y="55"
-          :class="{ 'text-disabled': !isSensorEnabled('mmu_pre_gate') }"
+          :class="{ 'text-disabled': !isSensorEnabled(SENSOR_ENTRY) }"
         >
-          {{ $t('app.mmu.label.pre_gate') }}
+          {{ $t('app.mmu.label.sensor_entry') }}
         </text>
       </g>
 
-      <g v-if="hasSensor('mmu_gear')">
+      <g v-if="hasSensor(SENSOR_EXIT)">
         <circle
           cx="258"
           cy="80"
           r="8"
           style="stroke-width: 1"
-          :class="sensorClass('mmu_gear')"
+          :class="sensorClass(SENSOR_EXIT)"
         />
         <text
           x="278"
           y="85"
-          :class="{ 'text-disabled': !isSensorEnabled('mmu_gear') }"
+          :class="{ 'text-disabled': !isSensorEnabled(SENSOR_EXIT) }"
         >
-          {{ $t('app.mmu.label.gear') }}
+          {{ $t('app.mmu.label.sensor_exit') }}
         </text>
         <text
-          v-if="homedToGear"
+          v-if="homedToExit"
           x="219.5"
           y="85"
           font-weight="bold"
@@ -333,24 +333,24 @@
         </text>
       </g>
 
-      <g v-if="hasSensor('mmu_gate')">
+      <g v-if="hasSensor(SENSOR_SHARED_EXIT)">
         <circle
           cx="258"
           cy="110"
           r="8"
           style="stroke-width: 1"
-          :class="sensorClass('mmu_gate')"
+          :class="sensorClass(SENSOR_SHARED_EXIT)"
         />
         <text
           x="278"
           y="115"
-          :class="{ 'text-disabled': !isSensorEnabled('mmu_gate') }"
+          :class="{ 'text-disabled': !isSensorEnabled(SENSOR_SHARED_EXIT) }"
         >
-          {{ gateSensorName }}
+          {{ sharedExitSensorName }}
         </text>
         <transition name="fade">
           <text
-            v-if="homedToGate"
+            v-if="homedToSharedExit"
             x="219.5"
             y="115"
             font-weight="bold"
@@ -638,22 +638,22 @@ export default class MmuFilamentStatus extends Mixins(StateMixin, MmuMixin) {
 
       if (this.isSensorTriggered('toolhead')) return POSITIONS.TOOLHEAD
       if (this.isSensorTriggered('extruder')) return POSITIONS.EXTRUDER
-      if (this.isSensorTriggered('mmu_gear')) return POSITIONS.AFTER_GEAR
-      if (this.isSensorTriggered('mmu_pre_gate')) return POSITIONS.AFTER_PRE_GATE
+      if (this.isSensorTriggered(this.SENSOR_EXIT)) return POSITIONS.AFTER_GEAR
+      if (this.isSensorTriggered(this.SENSOR_ENTRY)) return POSITIONS.AFTER_PRE_GATE
 
       return POSITIONS.BEFORE_PRE_GATE
     }
 
     if (this.filamentPos === this.FILAMENT_POS_UNLOADED) {
-      if (this.isSensorTriggered('mmu_gear')) return POSITIONS.AFTER_GEAR
-      if (this.isSensorTriggered('mmu_pre_gate')) return POSITIONS.AFTER_PRE_GATE
+      if (this.isSensorTriggered(this.SENSOR_EXIT)) return POSITIONS.AFTER_GEAR
+      if (this.isSensorTriggered(this.SENSOR_ENTRY)) return POSITIONS.AFTER_PRE_GATE
 
       return POSITIONS.BEFORE_PRE_GATE
     }
 
     if (this.filamentPos === this.FILAMENT_POS_HOMED_GATE) {
-      if (this.configGateHomingEndstop === 'mmu_gear') return POSITIONS.GEAR
-      if (this.configGateHomingEndstop === 'mmu_gate') return POSITIONS.GATE
+      if (this.configGateHomingEndstop === this.SENSOR_EXIT) return POSITIONS.GEAR
+      if (this.configGateHomingEndstop === this.SENSOR_SHARED_EXIT) return POSITIONS.GATE
       if (this.configGateHomingEndstop === 'extruder') return POSITIONS.EXTRUDER
 
       return POSITIONS.AFTER_GATE
@@ -745,11 +745,11 @@ export default class MmuFilamentStatus extends Mixins(StateMixin, MmuMixin) {
     return `${this.encoderPos}`
   }
 
-  get gateSensorName(): string {
+  get sharedExitSensorName(): string {
     if (this.unitDetails(this.unit).multiGear) {
-      return 'Hub (Gate)'
+      return this.$t('app.mmu.label.sensor_hub').toString()
     }
-    return 'Gate'
+    return this.$t('app.mmu.label.sensor_shared_exit').toString()
   }
 
   get temperatureClass(): string {
@@ -851,16 +851,16 @@ export default class MmuFilamentStatus extends Mixins(StateMixin, MmuMixin) {
     }
   }
 
-  get homedToGear(): boolean {
+  get homedToExit(): boolean {
     return (
-      this.configGateHomingEndstop === 'mmu_gear' &&
+      this.configGateHomingEndstop === this.SENSOR_EXIT &&
       this.filamentPos === this.FILAMENT_POS_HOMED_GATE
     )
   }
 
-  get homedToGate(): boolean {
+  get homedToSharedExit(): boolean {
     return (
-      this.configGateHomingEndstop === 'mmu_gate' &&
+      this.configGateHomingEndstop === this.SENSOR_SHARED_EXIT &&
       this.filamentPos === this.FILAMENT_POS_HOMED_GATE
     )
   }
