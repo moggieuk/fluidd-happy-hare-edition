@@ -52,7 +52,17 @@
                   >
                     {{ tooltipTitle(g) }}
                   </div>
-                  <div>{{ tooltipText(g) }}</div>
+                  <div class="text-pre-wrap">{{ tooltipText(g) }}</div>
+                  <div
+                    v-if="tooltipTd1Color(g)"
+                    class="d-flex align-center"
+                  >
+                    <span>{{ tooltipMeasuredColorText(g) }}</span>
+                    <span
+                      class="spool-tooltip-swatch ml-1"
+                      :style="{ backgroundColor: tooltipTd1Color(g) }"
+                    />
+                  </div>
                 </div>
               </v-tooltip>
             </template>
@@ -304,6 +314,11 @@ export default class MmuUnit extends Mixins(BrowserMixin, StateMixin, MmuMixin) 
     const tempStr = details.temperature > 0 ? ` | ${details.temperature}°C` : ''
     output.push(details.material + tempStr)
 
+    const vendor = details.vendor || this.spoolmanSpool(details.spoolId)?.filament?.vendor?.name
+    if (vendor) {
+      output.push(this.$t('app.mmu.tooltip.vendor').toString() + ': ' + vendor)
+    }
+
     if (details.color && details.color !== '#808182E3') {
       const color = details.color
       output.push(
@@ -314,11 +329,26 @@ export default class MmuUnit extends Mixins(BrowserMixin, StateMixin, MmuMixin) 
       )
     }
 
+    if (details.td !== null) {
+      output.push(this.$t('app.mmu.tooltip.td').toString() + ': ' + details.td)
+    }
+
     if (details.spoolId && details.spoolId > 0) {
       output.push(this.$t('app.mmu.tooltip.spoolid').toString() + ': ' + details.spoolId)
     }
 
     return output.join('\n')
+  }
+
+  tooltipTd1Color(gate: number): string | undefined {
+    const details = this.gateDetails(gate)
+    if (details.status === this.GATE_EMPTY || !details.td1Color) return undefined
+
+    return this.fromColorString(details.td1Color).substring(0, 7)
+  }
+
+  tooltipMeasuredColorText(gate: number): string {
+    return this.$t('app.mmu.tooltip.measured_color').toString() + ': ' + this.tooltipTd1Color(gate)
   }
 
   gateStatusClass(index: number): string[] {
@@ -551,6 +581,14 @@ export default class MmuUnit extends Mixins(BrowserMixin, StateMixin, MmuMixin) 
   font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.spool-tooltip-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 2px;
 }
 
 .spool-row {

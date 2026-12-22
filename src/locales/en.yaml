@@ -1444,10 +1444,16 @@ app:
       tool: Tool
       toolhead: Toolhead
       tools: Tools
+      vendor: Vendor
+      td: TD
+      measured_color: Measured color
     tooltip:
       empty: Empty
       color: Color
       spoolid: Spool ID
+      vendor: Vendor
+      td: TD
+      measured_color: Measured color
     msg:
       reset_gate_map_confirmation: This will reset the entire gate map back to
         the default defined in 'mmu_parameters.cfg' or empty map if no defaults
@@ -1464,6 +1470,7 @@ app:
         most gate properties is disabled. Assign spool/gate mapping in spoolman
         DB directly or use the MMU_SPOOLMAN command
       no_matching_spool: No matching spool found
+      bad_td: TD must be a positive number
       are_you_sure: Are you sure?
       bad_temperature: Temperature out of range
       filament_available: Filament available in gate
