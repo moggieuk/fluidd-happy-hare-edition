@@ -665,6 +665,7 @@ declare namespace Klipper {
     operation: string
     filament: string
     filament_position: number
+    filament_position_live?: number
     filament_pos: number
     filament_direction: number
     ttg_map: number[]
@@ -712,6 +713,10 @@ declare namespace Klipper {
     spoolman_support: string
     enable_spoolman: number
     bowden_progress: number
+    homing?: {
+      endstops: string[]
+      triggered: boolean
+    } | null
     espooler: string[]
     espooler_active: string
     servo: string
