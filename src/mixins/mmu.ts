@@ -421,14 +421,29 @@ export default class MmuMixin extends Vue {
   readonly SYNC_FEEDBACK_COMPRESSED = 'compressed'
   readonly SYNC_FEEDBACK_TENSION = 'tension'
   readonly SYNC_FEEDBACK_NEUTRAL = 'neutral'
+  readonly SYNC_FEEDBACK_DISABLED = 'disabled'
   readonly SYNC_FEEDBACK_NONE = ''
 
   get syncFeedbackEnabled(): boolean {
     return this.mmuState?.sync_feedback_enabled ?? false
   }
 
-  get syncFeedbackBiasModelled(): number {
-    return this.mmuState?.sync_feedback_bias_modelled ?? 0
+  get syncFeedbackReading(): number {
+    return this.mmuState?.sync_feedback_bias_raw ?? 0
+  }
+
+  get hasFilamentProportionalSensor(): boolean {
+    return 'filament_proportional' in this.sensors
+  }
+
+  get hasSyncFeedback(): boolean {
+    if (this.mmuState?.sync_feedback_state === null) return false
+
+    return (
+      'filament_compression' in this.sensors ||
+      'filament_tension' in this.sensors ||
+      this.hasFilamentProportionalSensor
+    )
   }
 
   get reasonForPause(): string {
