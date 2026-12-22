@@ -737,6 +737,7 @@ declare namespace Klipper {
       enabled: boolean
       flow_rate: number
     }
+    config_changes?: Record<string, Record<string, unknown>>
   }
 
   export interface MmuLedsState {
