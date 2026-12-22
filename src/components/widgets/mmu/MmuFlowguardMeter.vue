@@ -203,7 +203,7 @@ export default class MmuFlowguardMeter extends Mixins(StateMixin, MmuMixin) {
   }
 
   get flowrateText(): string {
-    if ('filament_proportional' in this.sensors) {
+    if (this.hasFilamentProportionalSensor) {
       const flowRate = this.mmuState?.sync_feedback_flow_rate ?? 100.0
       return `${Math.round(flowRate)}%`
     }
@@ -211,7 +211,7 @@ export default class MmuFlowguardMeter extends Mixins(StateMixin, MmuMixin) {
   }
 
   get flowrateTextSize(): string {
-    if ('filament_proportional' in this.sensors) {
+    if (this.hasFilamentProportionalSensor) {
       return '18px'
     }
     return '14px'

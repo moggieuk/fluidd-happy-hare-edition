@@ -516,7 +516,10 @@
         {{ temperatureText }}
       </text>
 
-      <g v-if="hasSyncFeedback">
+      <g
+        v-if="hasSyncFeedback"
+        :class="{ 'sync-feedback-disabled': syncFeedbackState === SYNC_FEEDBACK_DISABLED }"
+      >
         <use
           xlink:href="#sync-feedback-buffer-piston"
           :style="{
@@ -528,7 +531,7 @@
           xlink:href="#sync-feedback-buffer-box"
           transform="translate(232, 212)"
         />
-        <g v-if="syncFeedbackActive">
+        <g v-if="syncFeedbackArrowsShown">
           <transition name="fade">
             <g
               v-if="syncFeedbackState === SYNC_FEEDBACK_NEUTRAL"
@@ -638,7 +641,7 @@
 </template>
 
 <script lang="ts">
-import { Component, Mixins } from 'vue-property-decorator'
+import { Component, Mixins, Watch } from 'vue-property-decorator'
 import MmuMixin from '@/mixins/mmu'
 import StateMixin from '@/mixins/state'
 import {
@@ -647,6 +650,7 @@ import {
   type MmuTipPlaces,
   type MmuTipSensor
 } from '@/util/mmu-filament-tip'
+import { mmuSyncFeedbackPistonPosition, type MmuSyncFeedbackBuffer } from '@/util/mmu-sync-feedback'
 
 const PLACES: MmuTipPlaces = {
   unknown: 8,
@@ -669,6 +673,8 @@ const PLACES: MmuTipPlaces = {
 
 @Component({})
 export default class MmuFilamentStatus extends Mixins(StateMixin, MmuMixin) {
+  syncFeedbackPiston: number | null = null
+
   get tipFormingClass() {
     return this.action === this.ACTION_FORMING_TIP ? 'form-tip-effect' : ''
   }
@@ -849,42 +855,48 @@ export default class MmuFilamentStatus extends Mixins(StateMixin, MmuMixin) {
     return this.$vuetify.theme.dark ? eClass + '-dark-theme' : eClass + '-light-theme'
   }
 
-  get hasSyncFeedback(): boolean {
-    return (
-      this.hasFilamentCompressionSensor ||
-      this.hasFilamentTensionSensor ||
-      this.hasFilamentProportionalSensor
-    )
+  get bufferSettings(): Record<string, unknown> {
+    const settings = this.$typedState.printer.printer.configfile.settings
+    const unitSettings = settings[`mmu_unit ${this.unitDetails(this.unit).name}`.toLowerCase()]
+    const bufferName = unitSettings?.buffer
+
+    return (bufferName && settings[`mmu_buffer ${bufferName}`.toLowerCase()]) || {}
   }
 
-  get syncFeedbackActive(): boolean {
-    return this.hasSyncFeedback && this.filamentPos >= this.FILAMENT_POS_END_BOWDEN
+  get syncFeedbackBuffer(): MmuSyncFeedbackBuffer {
+    const { buffer_range, buffer_maxrange, buffer_spring_state } = this.bufferSettings
+
+    return {
+      proportional: this.hasFilamentProportionalSensor,
+      reading: this.syncFeedbackReading,
+      tension: this.sensors.filament_tension,
+      compression: this.sensors.filament_compression,
+      gripped: this.filamentPos >= this.FILAMENT_POS_EXTRUDER_ENTRY,
+      springState: typeof buffer_spring_state === 'string' ? buffer_spring_state : 'none',
+      range: typeof buffer_range === 'number' ? buffer_range : 0,
+      maxRange: typeof buffer_maxrange === 'number' ? buffer_maxrange : 0
+    }
+  }
+
+  @Watch('syncFeedbackBuffer', { immediate: true })
+  onSyncFeedbackBuffer(buffer: MmuSyncFeedbackBuffer) {
+    this.syncFeedbackPiston = mmuSyncFeedbackPistonPosition(buffer, this.syncFeedbackPiston)
   }
 
   get syncFeedbackPistonPos(): number {
-    const bias = this.syncFeedbackBiasModelled
-    const yPos = bias * 12 + 234
-    return yPos
+    return (this.syncFeedbackPiston ?? 0) * 12 + 234
   }
 
   get syncFeedbackPistonText(): string {
-    if (this.hasFilamentProportionalSensor) {
-      const bias = this.syncFeedbackBiasModelled
-      return bias.toFixed(2)
-    }
-    return ''
+    return this.hasFilamentProportionalSensor ? this.syncFeedbackReading.toFixed(1) : ''
   }
 
-  get hasFilamentProportionalSensor() {
-    return this.hasSensor('filament_proportional')
-  }
-
-  get hasFilamentCompressionSensor() {
-    return this.hasSensor('filament_compression')
-  }
-
-  get hasFilamentTensionSensor() {
-    return this.hasSensor('filament_tension')
+  get syncFeedbackArrowsShown(): boolean {
+    return [
+      this.SYNC_FEEDBACK_NEUTRAL,
+      this.SYNC_FEEDBACK_TENSION,
+      this.SYNC_FEEDBACK_COMPRESSED
+    ].includes(this.syncFeedbackState)
   }
 
   get homedToEncoder(): boolean {
@@ -960,6 +972,10 @@ export default class MmuFilamentStatus extends Mixins(StateMixin, MmuMixin) {
 </script>
 
 <style scoped>
+.sync-feedback-disabled {
+  opacity: 0.4;
+}
+
 .svg-colors {
   --background-light-theme: #ffffff;
   --zone-background-light-theme: #f0f0f0;
