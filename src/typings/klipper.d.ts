@@ -703,14 +703,23 @@ declare namespace Klipper {
     }
     action: string
     sync_drive: boolean
+    sync_mode?: number
     sync_feedback_state: string | null
     sync_feedback_enabled: boolean
     sync_feedback_flow_rate: number
     sync_feedback_bias_modelled: number
     sync_feedback_bias_raw: number
+    sync_feedback_flow_rate_calibrated?: number | null
+    sync_feedback_rd_correction?: number | null
+    tangle_prevention?: {
+      enabled: boolean
+      active: boolean
+      boosted: boolean
+    } | null
     endless_spool_enabled: number
     print_start_detection: number
     reason_for_pause: string
+    pause_hint?: string
     extruder_filament_remaining: number
     filament_cut_fragment?: number // Happy Hare 4.3+
     filament_remaining?: number // Happy Hare 4.0 to 4.2
