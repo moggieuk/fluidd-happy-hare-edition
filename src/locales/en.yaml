@@ -1432,6 +1432,11 @@ app:
       empty: Empty
       color: Color
       spoolid: Spool ID
+      tangle_prevention_armed: Tangle prevention armed
+      tangle_prevention_boosted: 'Tangle prevention: gear current boosted'
+      tangle_prevention_not_armed: Tangle prevention not armed
+      flow_rate_calibrated: 'Calibrated flow rate: {value}%'
+      rd_correction: 'Rotation distance correction: {value}%'
     msg:
       reset_gate_map_confirmation: This will reset the entire gate map back to
         the default defined in 'mmu_parameters.cfg' or empty map if no defaults
