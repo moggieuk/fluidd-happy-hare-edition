@@ -478,6 +478,7 @@ export default class MmuMixin extends Vue {
   readonly DRYING_STATE_ACTIVE = 'active'
   readonly DRYING_STATE_QUEUED = 'queued'
   readonly DRYING_STATE_COMPLETE = 'complete'
+  readonly DRYING_STATE_CANCELED = 'canceled'
   readonly DRYING_STATE_CANCELLED = 'cancelled'
   readonly DRYING_STATUS_NONE = ''
 
@@ -485,11 +486,19 @@ export default class MmuMixin extends Vue {
    * Optional printer variables based on selector type
    */
   get servo(): string {
-    return this.mmuState?.servo ?? this.$t('app.mmu.label.unknown').toString()
+    return (
+      this.mmuState?.selector?.servo ??
+      this.mmuState?.servo ??
+      this.$t('app.mmu.label.unknown').toString()
+    )
   }
 
   get grip(): string {
-    return this.mmuState?.grip ?? this.$t('app.mmu.label.unknown').toString()
+    return (
+      this.mmuState?.selector?.grip ??
+      this.mmuState?.grip ??
+      this.$t('app.mmu.label.unknown').toString()
+    )
   }
 
   /*

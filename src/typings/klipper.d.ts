@@ -714,7 +714,11 @@ declare namespace Klipper {
     bowden_progress: number
     espooler: string[]
     espooler_active: string
-    servo: string
+    selector?: {
+      servo?: string
+      grip?: string
+    }
+    servo?: string
     grip?: string
     sensors: Record<string, boolean | null>
     drying_state?: string[]
