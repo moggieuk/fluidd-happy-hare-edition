@@ -1407,6 +1407,9 @@ app:
       drying_queued: Drying queued
       drying_complete: Drying complete
       drying_cancelled: Drying cancelled
+      drying_cycle: Drying at %{temp} for %{time}
+      drying_humidity_target: 'Humidity target: %{humidity}'
+      fan_speed: 'Fan: %{speed}'
       active: ACTIVE
       auto: Auto
       bypass: BYPASS
