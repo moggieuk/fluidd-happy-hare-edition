@@ -239,6 +239,12 @@
               <div class="text--disabled smaller-font">
                 {{ reasonForPause }}
               </div>
+              <div
+                v-if="pauseHint"
+                class="text--disabled smaller-font"
+              >
+                {{ pauseHint }}
+              </div>
             </div>
           </v-col>
         </v-row>

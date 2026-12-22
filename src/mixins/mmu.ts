@@ -426,6 +426,19 @@ export default class MmuMixin extends Vue {
     return this.mmuState?.sync_drive ?? false
   }
 
+  readonly DRIVE_EXTRUDER_SYNCED_TO_GEAR = 1
+  readonly DRIVE_GEAR_SYNCED_TO_EXTRUDER = 3
+
+  get drivesSynced(): boolean {
+    const syncMode = this.mmuState?.sync_mode
+    if (syncMode == null) return this.syncDrive
+
+    return (
+      syncMode === this.DRIVE_EXTRUDER_SYNCED_TO_GEAR ||
+      syncMode === this.DRIVE_GEAR_SYNCED_TO_EXTRUDER
+    )
+  }
+
   get syncFeedbackState(): string {
     return this.mmuState?.sync_feedback_state ?? this.SYNC_FEEDBACK_NONE
   }
@@ -460,6 +473,10 @@ export default class MmuMixin extends Vue {
 
   get reasonForPause(): string {
     return this.mmuState?.reason_for_pause ?? ''
+  }
+
+  get pauseHint(): string {
+    return this.mmuState?.pause_hint ?? ''
   }
 
   get spoolmanSupport(): string {
