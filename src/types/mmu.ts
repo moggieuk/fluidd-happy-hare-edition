@@ -9,6 +9,11 @@ export interface MmuGateDetails {
   spoolId: number | null
   speedOverride: number
   endlessSpoolGroup: number | null
+  td: number | null
+  td1Color: string
+  rfid: string
+  remainingWeight: number
+  initialWeight: number
 }
 
 export interface SlicerToolDetails {

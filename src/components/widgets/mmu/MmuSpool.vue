@@ -122,6 +122,12 @@
       >
         !
       </text>
+      <path
+        v-if="hasRfid"
+        :d="nfcTagIconPath"
+        transform="translate(116,360) scale(3)"
+        :fill="contrastColor"
+      />
       <use
         v-if="isEspoolerRewind"
         href="#espool"
@@ -140,9 +146,11 @@
 import { TinyColor } from '@ctrl/tinycolor'
 import Component from 'vue-class-component'
 import { Mixins, Prop, Ref } from 'vue-property-decorator'
+import { Icons } from '@/globals'
 import MmuMixin from '@/mixins/mmu'
 import StateMixin from '@/mixins/state'
 import type { MmuGateDetails } from '@/types'
+import mmuGateWeight from '@/util/mmu-gate-weight'
 
 @Component({})
 export default class MmuSpool extends Mixins(StateMixin, MmuMixin) {
@@ -157,6 +165,8 @@ export default class MmuSpool extends Mixins(StateMixin, MmuMixin) {
 
   @Prop({ required: false, default: -1 })
   readonly editGateSelected!: number
+
+  readonly nfcTagIconPath = Icons.mmuNfcTag
 
   @Ref('filament')
   readonly filamentRef!: Element
@@ -189,20 +199,18 @@ export default class MmuSpool extends Mixins(StateMixin, MmuMixin) {
       return 0
     }
 
-    const spoolmanSpool = this.spoolmanSpool(this.details.spoolId)
-    if (!spoolmanSpool) return -1
+    const spool =
+      this.spoolmanSupport === 'off' ? undefined : this.spoolmanSpool(this.details.spoolId)
+    const weight = mmuGateWeight(spool, this.details)
+    if (!weight) return -1
 
-    if (!this.details.spoolId || this.details.spoolId <= 0 || this.spoolmanSupport === 'off') {
-      return -1
-    }
+    return Math.ceil(Math.max(0, Math.min(100, (weight.remaining / weight.total) * 100)))
+  }
 
-    // Pull live from spoolman and calculate percentage
-    const remaining = spoolmanSpool?.remaining_weight ?? null
-    // Technically this is what spoolman implements but not available in Fluidd:
-    //   const total = spoolmanSpool?.initial_weight ?? spoolmanSpool?.filament?.weight ?? null
-    const total = spoolmanSpool?.filament?.weight ?? null
-    if (remaining === null || total === null) return -1
-    return Math.ceil(Math.max(0, Math.min(100, (remaining / total) * 100)))
+  get hasRfid(): boolean {
+    return (
+      !!this.details.rfid && (this.filamentAmount !== 0 || this.spoolStatus !== this.GATE_EMPTY)
+    )
   }
 
   get filamentColor(): string {
