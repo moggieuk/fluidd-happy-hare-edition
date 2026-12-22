@@ -151,7 +151,7 @@
                   :disabled="!canSend"
                   class="btn-small-text"
                   color="secondary"
-                  @click="sendGcode('MMU_HOME', $waits.onMmuHome)"
+                  @click="sendGcode(`MMU_HOME UNIT=${index}`, $waits.onMmuHome)"
                 >
                   <v-icon left> $mmuHome </v-icon>
                   {{ $t('app.mmu.btn.home') }}
@@ -163,7 +163,7 @@
                 <v-btn
                   block
                   small
-                  :disabled="!canSend || grip === 'Gripped'"
+                  :disabled="!canSend || !isSelectorUnit(index) || grip === 'Gripped'"
                   class="btn-small-text"
                   color="secondary"
                   @click="sendGcode('MMU_GRIP', $waits.onMmuGrip)"
@@ -176,7 +176,7 @@
                 <v-btn
                   block
                   small
-                  :disabled="!canSend || grip === 'Released'"
+                  :disabled="!canSend || !isSelectorUnit(index) || grip === 'Released'"
                   class="btn-small-text"
                   color="secondary"
                   @click="sendGcode('MMU_RELEASE', $waits.onMmuRelease)"
@@ -190,7 +190,7 @@
         </v-row>
 
         <v-row
-          v-else-if="['LinearSelector'].includes(unitDetails(index).selectorType)"
+          v-else-if="hasSelectorServo(index)"
           dense
         >
           <v-col
@@ -213,7 +213,7 @@
                   :disabled="!canSend"
                   class="btn-small-text"
                   color="secondary"
-                  @click="sendGcode('MMU_HOME', $waits.onMmuHome)"
+                  @click="sendGcode(`MMU_HOME UNIT=${index}`, $waits.onMmuHome)"
                 >
                   <v-icon left> $mmuHome2 </v-icon>
                   {{ $t('app.mmu.btn.home') }}
@@ -225,10 +225,10 @@
                 <v-btn
                   block
                   small
-                  :disabled="!canSend || servo === 'Up'"
+                  :disabled="!canSend || (isSelectorUnit(index) && servo === 'Up')"
                   class="btn-small-text"
                   color="secondary"
-                  @click="sendGcode('MMU_SERVO POS=up', $waits.onMmuServo)"
+                  @click="sendGcode(`MMU_SERVO UNIT=${index} POS=up`, $waits.onMmuServo)"
                 >
                   <v-icon left> $mmuUp </v-icon>
                   {{ $t('app.mmu.btn.up') }}
@@ -238,10 +238,10 @@
                 <v-btn
                   block
                   small
-                  :disabled="!canSend || servo === 'Down'"
+                  :disabled="!canSend || (isSelectorUnit(index) && servo === 'Down')"
                   class="btn-small-text"
                   color="secondary"
-                  @click="sendGcode('MMU_SERVO POS=down', $waits.onMmuServo)"
+                  @click="sendGcode(`MMU_SERVO UNIT=${index} POS=down`, $waits.onMmuServo)"
                 >
                   <v-icon left> $mmuDown </v-icon>
                   {{ $t('app.mmu.btn.down') }}
@@ -251,10 +251,10 @@
                 <v-btn
                   block
                   small
-                  :disabled="!canSend || servo === 'Move'"
+                  :disabled="!canSend || (isSelectorUnit(index) && servo === 'Move')"
                   class="btn-small-text"
                   color="secondary"
-                  @click="sendGcode('MMU_SERVO POS=move', $waits.onMmuServo)"
+                  @click="sendGcode(`MMU_SERVO UNIT=${index} POS=move`, $waits.onMmuServo)"
                 >
                   <v-icon left> $mmuMove </v-icon>
                   {{ $t('app.mmu.btn.move') }}
@@ -517,6 +517,19 @@ export default class MmuMaintenanceDialog extends Mixins(BrowserMixin, StateMixi
     const leds = this.ledsState(unit)
 
     return leds != null && ('led_effect_module' in leds ? leds.led_effect_module : true)
+  }
+
+  isSelectorUnit(unitIndex: number): boolean {
+    return this.numUnits === 1 || unitIndex === this.unit
+  }
+
+  hasSelectorServo(unitIndex: number): boolean {
+    const selectorType = this.unitDetails(unitIndex).selectorType
+
+    // before Happy Hare v4, the LinearSelector had a servo
+    if (selectorType === 'LinearSelector') return this.mmuState?.selector == null
+
+    return ['LinearServoSelector', 'LinearMultiGearServoSelector'].includes(selectorType)
   }
 
   private unitDisplayName(unitIndex: number): string {
