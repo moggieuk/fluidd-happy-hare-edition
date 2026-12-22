@@ -128,12 +128,23 @@ export default class MmuRecoverStateDialog extends Mixins(BrowserMixin, StateMix
     }
   }
 
+  get canSelectBypass(): boolean {
+    // Happy Hare v4 can select bypass on any unit
+    if (this.$typedState.printer.printer.mmu_machine?.happy_hare_version) return true
+
+    for (let i = 0; i < this.numUnits; i++) {
+      if (this.unitDetails(i).hasBypass) return true
+    }
+
+    return false
+  }
+
   get toolsList(): string[] {
     const tools: string[] = []
     for (let i = 0; i < this.numGates; i++) {
       tools.push(`T${i}`)
     }
-    if (this.hasBypass) tools.push('Bypass')
+    if (this.canSelectBypass) tools.push('Bypass')
     return tools
   }
 
@@ -172,7 +183,7 @@ export default class MmuRecoverStateDialog extends Mixins(BrowserMixin, StateMix
     for (let gate = 0; gate < this.numGates; gate++) {
       gates.push(this.gateIndexText(gate))
     }
-    if (this.hasBypass) gates.push('Bypass')
+    if (this.canSelectBypass) gates.push('Bypass')
     return gates
   }
 
