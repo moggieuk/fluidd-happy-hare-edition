@@ -278,7 +278,12 @@ export default class MmuMixin extends Vue {
       temperature: -1,
       spoolId: -1,
       speedOverride: 100,
-      endlessSpoolGroup: null
+      endlessSpoolGroup: null,
+      td: null,
+      td1Color: '',
+      rfid: '',
+      remainingWeight: -1,
+      initialWeight: -1
     }
 
     if (gateIndex === this.TOOL_GATE_BYPASS) {
@@ -298,6 +303,7 @@ export default class MmuMixin extends Vue {
         gd.color = this.fromColorString(filament?.color || spoolFilament?.color_hex || null)
         gd.temperature = filament?.temperature ?? spoolFilament?.settings_extruder_temp ?? -1
         gd.spoolId = spoolId
+        gd.td = filament?.td ?? null
       }
     } else {
       gd.status = this.mmuState?.gate_status?.[gateIndex] ?? -1
@@ -309,6 +315,11 @@ export default class MmuMixin extends Vue {
       gd.spoolId = this.mmuState?.gate_spool_id?.[gateIndex] ?? -1
       gd.speedOverride = this.mmuState?.gate_speed_override?.[gateIndex] ?? 100
       gd.endlessSpoolGroup = this.mmuState?.endless_spool_groups?.[gateIndex] ?? gateIndex
+      gd.td = this.mmuState?.gate_td?.[gateIndex] ?? null
+      gd.td1Color = this.mmuState?.gate_td1_color?.[gateIndex] ?? ''
+      gd.rfid = this.mmuState?.gate_spool_rfid?.[gateIndex] ?? ''
+      gd.remainingWeight = this.mmuState?.gate_remaining_weight?.[gateIndex] ?? -1
+      gd.initialWeight = this.mmuState?.gate_initial_weight?.[gateIndex] ?? -1
     }
     return gd
   }

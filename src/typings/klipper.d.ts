@@ -673,6 +673,11 @@ declare namespace Klipper {
     gate_filament_name: string[]
     gate_material: string[]
     gate_vendor?: string[] // Happy Hare 4.0+
+    gate_td?: (number | null)[]
+    gate_td1_color?: string[]
+    gate_spool_rfid?: string[]
+    gate_remaining_weight?: number[]
+    gate_initial_weight?: number[]
     gate_color: string[]
     gate_temperature: number[]
     gate_spool_id: number[]

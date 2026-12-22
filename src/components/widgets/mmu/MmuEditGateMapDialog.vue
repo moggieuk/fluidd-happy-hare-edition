@@ -202,6 +202,59 @@
                     </v-col>
                   </v-row>
 
+                  <v-row v-if="hasGateVendor || hasGateTd">
+                    <v-col
+                      cols="6"
+                      class="ps-6"
+                    >
+                      <v-text-field
+                        v-if="hasGateVendor"
+                        v-model.trim="editGateMap[editGateSelected].vendor"
+                        :label="$t('app.mmu.label.vendor')"
+                        :disabled="useSpoolman || spoolmanSupport === SPOOLMAN_PULL"
+                        outlined
+                        dense
+                        clearable
+                        hide-details
+                        @blur="adjustVendor"
+                      />
+                    </v-col>
+                    <v-col cols="2" />
+                    <v-col
+                      v-if="hasGateTd"
+                      cols="4"
+                    >
+                      <v-text-field
+                        v-model="editGateMap[editGateSelected].td"
+                        type="number"
+                        :label="$t('app.mmu.label.td')"
+                        :rules="tdRules()"
+                        hide-spin-buttons
+                        outlined
+                        dense
+                        hide-details
+                        @blur="adjustTd"
+                      >
+                        <template
+                          v-if="selectedTd1Color"
+                          #append
+                        >
+                          <v-tooltip top>
+                            <template #activator="{ on, attrs }">
+                              <span
+                                class="td1-swatch"
+                                :style="{ backgroundColor: selectedTd1Color }"
+                                v-bind="attrs"
+                                v-on="on"
+                              />
+                            </template>
+                            <span>{{ selectedMeasuredColorText }}</span>
+                          </v-tooltip>
+                        </template>
+                      </v-text-field>
+                    </v-col>
+                  </v-row>
+
                   <v-row class="pt-3 pb-3 ps-3">
                     <v-divider />
                   </v-row>
@@ -421,6 +474,46 @@ export default class MmuEditGateMapDialog extends Mixins(BrowserMixin, StateMixi
     this.editGateMap[this.editGateSelected].material = material.trim().replace(/[#'"]/g, '')
   }
 
+  private adjustVendor() {
+    const vendor = this.editGateMap[this.editGateSelected].vendor ?? ''
+    this.editGateMap[this.editGateSelected].vendor = vendor.trim().replace(/[#'"]/g, '')
+  }
+
+  get hasGateVendor(): boolean {
+    return this.mmuState?.gate_vendor != null
+  }
+
+  get hasGateTd(): boolean {
+    return this.mmuState?.gate_td != null
+  }
+
+  get selectedTd1Color(): string | undefined {
+    const color = this.editGateMap[this.editGateSelected]?.td1Color
+    return color ? this.fromColorString(color).substring(0, 7) : undefined
+  }
+
+  get selectedMeasuredColorText(): string {
+    return `${this.$t('app.mmu.label.measured_color')}: ${this.selectedTd1Color}`
+  }
+
+  private parseTd(value: unknown): number | null | undefined {
+    const text = String(value ?? '').trim()
+    if (text === '') return null
+
+    const td = parseFloat(text)
+    return Number.isFinite(td) && td > 0 ? td : undefined
+  }
+
+  private tdRules() {
+    return [(v: unknown) => (this.parseTd(v) !== undefined ? true : this.$t('app.mmu.msg.bad_td'))]
+  }
+
+  private adjustTd() {
+    const gate = this.editGateMap[this.editGateSelected]
+    const td = this.parseTd(gate.td)
+    gate.td = td === undefined ? this.gateDetails(gate.index).td : td
+  }
+
   get spoolId(): number | null {
     if (!this.editGateMap || !this.editGateMap[this.editGateSelected]) {
       return null
@@ -442,6 +535,7 @@ export default class MmuEditGateMapDialog extends Mixins(BrowserMixin, StateMixi
         spool?.filament?.name ?? this.$t('app.mmu.label.unknown').toString()
       this.editGateMap[this.editGateSelected].material =
         spool?.filament?.material ?? this.$t('app.mmu.label.unknown').toString()
+      this.editGateMap[this.editGateSelected].vendor = spool?.filament?.vendor?.name ?? ''
       const color = this.fromColorString(spool?.filament?.color_hex ?? '')
       this.editGateMap[this.editGateSelected].color = color
       this.editGateMap[this.editGateSelected].temperature =
@@ -646,10 +740,16 @@ export default class MmuEditGateMapDialog extends Mixins(BrowserMixin, StateMixi
     if (this.editGateSelected !== -1) {
       this.adjustSpoolId() // Get rid of null possibility
       this.adjustTemperature() // Enter submits without blurring the field
+      this.adjustTd()
     }
     const mapStr = this.generateMapString(this.editGateMap)
     const cmd = `MMU_GATE_MAP MAP="${mapStr}" QUIET=1`
     this.sendGcode(cmd)
+    this.editGateMap.forEach(gate => {
+      if (gate.td !== this.gateDetails(gate.index).td) {
+        this.sendGcode(`MMU_GATE_MAP GATE=${gate.index} TD=${gate.td ?? ''} QUIET=1`)
+      }
+    })
     this.close()
   }
 
@@ -658,6 +758,7 @@ export default class MmuEditGateMapDialog extends Mixins(BrowserMixin, StateMixi
       status: number
       spool_id: number | null
       material: string
+      vendor: string
       color: string
       name: string
       temp: number
@@ -669,6 +770,7 @@ export default class MmuEditGateMapDialog extends Mixins(BrowserMixin, StateMixi
         status: gate.status ?? this.GATE_UNKNOWN,
         spool_id: gate.spoolId ?? -1,
         material: gate.material ?? '',
+        vendor: gate.vendor ?? '',
         color: gate.color.replace(this.NO_FILAMENT_COLOR, '').replace('#', ''),
         name: gate.filamentName ?? '',
         temp: gate.temperature ?? -1,
@@ -711,6 +813,14 @@ export default class MmuEditGateMapDialog extends Mixins(BrowserMixin, StateMixi
   border-radius: 50%;
   background: none;
   cursor: pointer;
+}
+
+.td1-swatch {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 2px;
 }
 
 .fixed-area {
