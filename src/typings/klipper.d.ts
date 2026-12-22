@@ -650,9 +650,6 @@ declare namespace Klipper {
     enabled: boolean
     num_gates: number
     is_homed: boolean
-    is_locked: boolean
-    is_paused: boolean
-    is_in_print: boolean
     print_state: string
     unit: number
     tool: number
@@ -663,7 +660,6 @@ declare namespace Klipper {
     next_tool: number
     toolchange_purge_volume: number
     last_toolchange: string
-    runout: boolean
     operation: string
     filament: string
     filament_position: number
@@ -698,19 +694,18 @@ declare namespace Klipper {
       skip_automap: boolean
     }
     action: string
-    has_bypass: boolean
     sync_drive: boolean
     sync_feedback_state: string
     sync_feedback_enabled: boolean
     sync_feedback_flow_rate: number
     sync_feedback_bias_modelled: number
-    clog_detection: number
-    clog_detection_enabled: number
-    endless_spool: number
     endless_spool_enabled: number
     print_start_detection: number
     reason_for_pause: string
     extruder_filament_remaining: number
+    filament_cut_fragment?: number // Happy Hare 4.3+
+    filament_remaining?: number // Happy Hare 4.0 to 4.2
+    filament_remaining_color?: string // Happy Hare 4.0+
     spoolman_support: string
     enable_spoolman: number
     bowden_progress: number
@@ -793,6 +788,7 @@ declare namespace Klipper {
 
   export interface MmuMachineState extends MmuMachineStateBaseType {
     num_units: number
+    happy_hare_version?: string // Happy Hare 4.0+
   }
 
   export type AfcStateState =

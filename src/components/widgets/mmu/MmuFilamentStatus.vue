@@ -878,24 +878,24 @@ export default class MmuFilamentStatus extends Mixins(StateMixin, MmuMixin) {
   }
 
   get upperNozzleFull(): boolean {
-    return this.filamentPos === this.FILAMENT_POS_LOADED || !!this.varsFilamentRemaining
+    return this.filamentPos === this.FILAMENT_POS_LOADED || !!this.filamentCutFragment
   }
 
   get lowerNozzleFull(): boolean {
     return (
       this.filamentPos === this.FILAMENT_POS_LOADED ||
-      !!this.varsFilamentRemaining ||
-      !!this.varsFilamentRemainingColor
+      !!this.filamentCutFragment ||
+      !!this.filamentRemainingColor
     )
   }
 
   get upperNozzleColor(): string {
-    if (this.varsFilamentRemaining) return this.varsFilamentRemainingColor
+    if (this.filamentCutFragment) return this.filamentRemainingColor
     return 'none'
   }
 
   get lowerNozzleColor(): string {
-    if (this.varsFilamentRemainingColor) return this.varsFilamentRemainingColor
+    if (this.filamentRemainingColor) return this.filamentRemainingColor
     return this.currentGateColor
   }
 
