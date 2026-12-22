@@ -698,10 +698,11 @@ declare namespace Klipper {
     action: string
     has_bypass: boolean
     sync_drive: boolean
-    sync_feedback_state: string
+    sync_feedback_state: string | null
     sync_feedback_enabled: boolean
     sync_feedback_flow_rate: number
     sync_feedback_bias_modelled: number
+    sync_feedback_bias_raw: number
     clog_detection: number
     clog_detection_enabled: number
     endless_spool: number
