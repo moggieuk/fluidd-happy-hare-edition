@@ -555,7 +555,7 @@
 
     <transition name="fade">
       <use
-        v-if="syncDrive"
+        v-if="drivesSynced"
         ref="sync"
         xlink:href="#sync-extruder"
         transform="translate(278, 385) scale(.030)"
