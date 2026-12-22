@@ -177,12 +177,17 @@
           </div>
         </div>
 
-        <mmu-gate-status
-          :class="gateStatusClass(index)"
-          :gate-index="g"
-          :edit-gate-map="editGateMap"
-          :edit-gate-selected="editGateSelected"
-        />
+        <div :class="gateStatusClass(index)">
+          <mmu-gate-status
+            :gate-index="g"
+            :edit-gate-map="editGateMap"
+            :edit-gate-selected="editGateSelected"
+          />
+          <mmu-gate-sensors
+            v-if="showDetails"
+            :gate-index="g"
+          />
+        </div>
       </div>
     </div>
 
@@ -198,6 +203,7 @@
 
 <script lang="ts">
 import { Component, Mixins, Prop } from 'vue-property-decorator'
+import MmuGateSensors from '@/components/widgets/mmu/MmuGateSensors.vue'
 import MmuGateStatus from '@/components/widgets/mmu/MmuGateStatus.vue'
 import MmuSpool from '@/components/widgets/mmu/MmuSpool.vue'
 import MmuUnitFooter from '@/components/widgets/mmu/MmuUnitFooter.vue'
@@ -228,7 +234,7 @@ type ContextMenuItem = {
 }
 
 @Component({
-  components: { MmuSpool, MmuGateStatus, MmuUnitFooter }
+  components: { MmuSpool, MmuGateSensors, MmuGateStatus, MmuUnitFooter }
 })
 export default class MmuUnit extends Mixins(BrowserMixin, StateMixin, MmuMixin) {
   @Prop({ required: false, default: 0 })
