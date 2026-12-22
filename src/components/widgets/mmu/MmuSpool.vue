@@ -235,7 +235,7 @@ export default class MmuSpool extends Mixins(StateMixin, MmuMixin) {
   get isEspoolerAssist(): boolean {
     const espooler = this.getEspoolerForGate(this.gateIndex)
 
-    return espooler === this.ESPOOLER_ASSIST
+    return espooler === this.ESPOOLER_ASSIST || espooler === this.ESPOOLER_PRINT
   }
 
   getEspoolerForGate(gateIndex: number): string | undefined {

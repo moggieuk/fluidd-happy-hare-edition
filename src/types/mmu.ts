@@ -43,6 +43,8 @@ export interface MmuUnitDetails {
   environmentSensors?: string[]
   filamentHeaters?: string[]
   nfcReaders?: string[]
+  fan: string
+  fans?: string[]
 }
 
 export interface MmuLedSettings {

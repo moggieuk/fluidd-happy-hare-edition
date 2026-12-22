@@ -78,7 +78,9 @@ export default class MmuMixin extends Vue {
       filamentHeater: mmuMachine?.[unitRef]?.filament_heater ?? '',
       environmentSensors: mmuMachine?.[unitRef]?.environment_sensors,
       filamentHeaters: mmuMachine?.[unitRef]?.filament_heaters,
-      nfcReaders: mmuMachine?.[unitRef]?.nfc_readers
+      nfcReaders: mmuMachine?.[unitRef]?.nfc_readers,
+      fan: mmuMachine?.[unitRef]?.fan ?? '',
+      fans: mmuMachine?.[unitRef]?.fans
     }
   }
 
@@ -498,6 +500,7 @@ export default class MmuMixin extends Vue {
 
   readonly ESPOOLER_REWIND = 'rewind'
   readonly ESPOOLER_ASSIST = 'assist'
+  readonly ESPOOLER_PRINT = 'print'
 
   get dryingState() {
     return this.mmuState?.drying_state ?? []

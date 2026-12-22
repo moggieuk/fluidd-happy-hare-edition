@@ -29,7 +29,7 @@
       <v-tooltip
         v-if="showDetails && showClimate"
         v-model="isTooltipOpen"
-        :disabled="!showPerGateReport"
+        :disabled="!showTooltip"
         top
         open-delay="500"
       >
@@ -64,19 +64,27 @@
               {{ unitClimateTemp }}
             </span>
             <span
-              v-if="unitHeaterIcon"
+              v-if="unitFanRunning || unitHeaterIcon"
               class="d-inline-flex align-center ml-auto"
             >
               <v-icon
-                size="22"
-                class="red--text"
-                >{{ unitHeaterIcon }}</v-icon
+                v-if="unitFanRunning"
+                size="18"
+                class="mr-1"
+                >$fan</v-icon
               >
-              {{ unitHeaterTemp }}
+              <template v-if="unitHeaterIcon">
+                <v-icon
+                  size="22"
+                  class="red--text"
+                  >{{ unitHeaterIcon }}</v-icon
+                >
+                {{ unitHeaterTemp }}
+              </template>
             </span>
           </div>
         </template>
-        <span style="white-space: pre-line">{{ perGateReportCached }}</span>
+        <span style="white-space: pre-line">{{ reportCached }}</span>
       </v-tooltip>
     </div>
   </div>
@@ -102,7 +110,7 @@ export default class MmuUnitFooter extends Mixins(BrowserMixin, StateMixin, MmuM
 
   logoError = false
   isTooltipOpen = false
-  perGateReportCached = ''
+  reportCached = ''
 
   @Watch('unitIndex')
   onUnitChanged() {
@@ -112,7 +120,10 @@ export default class MmuUnitFooter extends Mixins(BrowserMixin, StateMixin, MmuM
   @Watch('isTooltipOpen')
   onTooltipOpenChanged(open: boolean) {
     if (!open) return
-    this.perGateReportCached = this.generatePerGateReport()
+    this.reportCached = [
+      ...this.unitReport,
+      ...(this.showPerGateReport ? [this.generatePerGateReport()] : [])
+    ].join('\n')
   }
 
   get vendorLogo(): string {
@@ -200,6 +211,59 @@ export default class MmuUnitFooter extends Mixins(BrowserMixin, StateMixin, MmuM
 
   get showPerGateReport(): boolean {
     return this.hasPerGateHeaters || this.hasPerGateClimateSensors
+  }
+
+  get showTooltip(): boolean {
+    return this.showPerGateReport || this.unitReport.length > 0
+  }
+
+  get unitDrying(): Klipper.MmuDryingCycle | null {
+    return this.mmuState?.drying?.[this.unitIndex] ?? null
+  }
+
+  get unitFanSpeed(): number {
+    const fans = this.mmuMachineUnit.fans ?? [this.mmuMachineUnit.fan]
+    const speeds = fans
+      .filter(Boolean)
+      .map(name => this.$store.state.printer.printer[name]?.speed ?? 0)
+
+    return Math.max(0, ...speeds)
+  }
+
+  get unitFanRunning(): boolean {
+    return this.unitFanSpeed > 0
+  }
+
+  get unitReport(): string[] {
+    const lines: string[] = []
+    const temp = this.unitDrying?.temp
+    const time = this.unitDrying?.time
+    const humidity = this.unitDrying?.humidity_target
+
+    if (typeof temp === 'number' && typeof time === 'number') {
+      lines.push(
+        this.$t('app.mmu.label.drying_cycle', {
+          temp: `${temp.toFixed(0)}°C`,
+          time: this.$filters.formatCounterSeconds(time * 60)
+        }).toString()
+      )
+    }
+    if (typeof humidity === 'number') {
+      lines.push(
+        this.$t('app.mmu.label.drying_humidity_target', {
+          humidity: `${humidity.toFixed(0)}%`
+        }).toString()
+      )
+    }
+    if (this.unitFanRunning) {
+      lines.push(
+        this.$t('app.mmu.label.fan_speed', {
+          speed: `${(this.unitFanSpeed * 100).toFixed(0)}%`
+        }).toString()
+      )
+    }
+
+    return lines
   }
 
   private generatePerGateReport(): string {
@@ -314,6 +378,9 @@ export default class MmuUnitFooter extends Mixins(BrowserMixin, StateMixin, MmuM
   }
 
   get unitHeaterTemp() {
+    const dryingTemp = this.unitDrying?.temp
+    if (typeof dryingTemp === 'number') return `${dryingTemp.toFixed(0)}°C`
+
     if (!this.unitHeaterObj && this.gate >= 0) return undefined
     if (!this.unitHeaterObj && this.hasPerGateHeaters) return '...'
     const raw = this.unitHeaterObj?.target
