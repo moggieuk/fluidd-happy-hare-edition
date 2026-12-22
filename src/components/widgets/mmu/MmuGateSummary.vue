@@ -28,6 +28,7 @@ import { Component, Mixins, Prop } from 'vue-property-decorator'
 import MmuMixin from '@/mixins/mmu'
 import StateMixin from '@/mixins/state'
 import type { MmuGateDetails } from '@/types'
+import mmuGateWeight from '@/util/mmu-gate-weight'
 
 @Component({})
 export default class MmuGateSummary extends Mixins(StateMixin, MmuMixin) {
@@ -101,15 +102,11 @@ export default class MmuGateSummary extends Mixins(StateMixin, MmuMixin) {
     )
   }
 
-  // Only available with Spoolman...
-
   get weightText() {
-    const spoolmanSpool = this.spoolmanSpool(this.details.spoolId)
-    const remaining = spoolmanSpool?.remaining_weight ?? null
-    // Technically this is what spoolman implements but not available in Fluidd:
-    //   const total = spoolmanSpool?.initial_weight ?? spoolmanSpool?.filament?.weight ?? null
-    const total = spoolmanSpool?.filament?.weight ?? null
-    if (remaining === null || total === null) return null
+    const weight = mmuGateWeight(this.spoolmanSpool(this.details.spoolId), this.details)
+    if (!weight) return null
+
+    const { remaining, total } = weight
 
     if (total >= 1000) {
       let totalRound = Math.floor(total / 1000)
