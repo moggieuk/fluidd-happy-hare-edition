@@ -1,0 +1,14 @@
+diff --git a/src/mixins/mmu.ts b/src/mixins/mmu.ts
+index e89849ca..f06e453c 100644
+--- a/src/mixins/mmu.ts
++++ b/src/mixins/mmu.ts
+@@ -4,8 +4,8 @@ import Component from 'vue-class-component'
+ import type { AppFileWithMeta } from '@/store/files/types'
+ import type { Spool } from '@/store/spoolman/types'
+ import type { MmuGateDetails, SlicerToolDetails, MmuUnitDetails } from '@/types'
+-import { mmuSettings } from '@/util/mmu-settings'
+ import { v4SensorName, withV4SensorNames } from '@/util/mmu-sensor-names'
++import { mmuSettings } from '@/util/mmu-settings'
+ 
+ @Component({})
+ export default class MmuMixin extends Vue {
