@@ -747,7 +747,17 @@ declare namespace Klipper {
       flow_rate: number
     } | null
     config_changes?: Record<string, Record<string, unknown>>
+    nfc?: MmuNfcState[]
+    td1?: MmuTd1State[]
+    gate_td1_color?: string[]
   }
+
+  export interface MmuNfcState {
+    unit: string
+    gates: Record<number, { enabled: boolean }>
+  }
+
+  export type MmuTd1State = '' | 'enabled' | 'auto' | 'disabled'
 
   export interface MmuLedsState {
     exit: number
@@ -791,6 +801,7 @@ declare namespace Klipper {
       filament_heater?: string
       environment_sensors?: string[]
       filament_heaters?: string[]
+      nfc_readers?: string[]
     }
   }
 
