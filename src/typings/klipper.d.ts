@@ -718,6 +718,7 @@ declare namespace Klipper {
     grip?: string
     sensors: Record<string, boolean | null>
     drying_state?: string[]
+    drying?: (MmuDryingCycle | null)[]
     flowguard?: {
       trigger: string
       reason: string
@@ -737,6 +738,12 @@ declare namespace Klipper {
       enabled: boolean
       flow_rate: number
     }
+  }
+
+  export interface MmuDryingCycle {
+    temp: number | null
+    time: number | null
+    humidity_target: number | null
   }
 
   export interface MmuLedsState {
@@ -768,6 +775,8 @@ declare namespace Klipper {
       filament_heater?: string
       environment_sensors?: string[]
       filament_heaters?: string[]
+      fan?: string
+      fans?: string[]
     }
   }
 
