@@ -75,7 +75,8 @@ export default class MmuMixin extends Vue {
       environmentSensor: mmuMachine?.[unitRef]?.environment_sensor ?? '',
       filamentHeater: mmuMachine?.[unitRef]?.filament_heater ?? '',
       environmentSensors: mmuMachine?.[unitRef]?.environment_sensors,
-      filamentHeaters: mmuMachine?.[unitRef]?.filament_heaters
+      filamentHeaters: mmuMachine?.[unitRef]?.filament_heaters,
+      nfcReaders: mmuMachine?.[unitRef]?.nfc_readers
     }
   }
 

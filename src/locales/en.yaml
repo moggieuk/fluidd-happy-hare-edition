@@ -1360,6 +1360,14 @@ app:
       grip: Grip
       release: Release
       reset: Reset
+      scan_nfc: Scan NFC
+      td1_measure: Measure
+      td1_measure_moves_filament: Measure (Moves Filament)
+      td1_apply_color: Apply Measured Color
+      td1_auto_on: Scan on Every Load
+      td1_auto_off: Stop Scan on Load
+      td1_enable: Enable TD-1
+      td1_disable: Disable TD-1
     title:
       headline: Mmu
       mmu_maintenance: MMU Maintenance
@@ -1424,6 +1432,7 @@ app:
       pre_gate: Pre-Gate
       status: Status
       tangle: TANGLE
+      td1: TD-1
       tension: Tension
       tool: Tool
       toolhead: Toolhead
