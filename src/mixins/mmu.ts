@@ -4,6 +4,7 @@ import Component from 'vue-class-component'
 import type { AppFileWithMeta } from '@/store/files/types'
 import type { Spool } from '@/store/spoolman/types'
 import type { MmuGateDetails, SlicerToolDetails, MmuUnitDetails } from '@/types'
+import { mmuSettings } from '@/util/mmu-settings'
 
 @Component({})
 export default class MmuMixin extends Vue {
@@ -496,26 +497,35 @@ export default class MmuMixin extends Vue {
    * Selective Happy Hare configuration parameters
    */
 
-  get configGateHomingEndstop(): string {
-    // TODO ideally make dynamic because of MMU_TEST_CONFIG
-    return this.$typedState.printer.printer.configfile.config.mmu?.gate_homing_endstop ?? 'encoder'
-  }
+  get mmuSettings(): Record<string, unknown> {
+    const printer = this.$typedState.printer.printer
+    const unitIndex = Math.max(this.unit, 0)
+    const unit = printer.mmu_machine?.[`unit_${unitIndex}` as Klipper.MmuUnitKey]
 
-  get configExtruderHomingEndstop(): string {
-    // TODO ideally make dynamic because of MMU_TEST_CONFIG
-    return this.$typedState.printer.printer.configfile.config.mmu?.extruder_homing_endstop ?? 'none'
-  }
-
-  get configExtruderForceHoming(): boolean {
-    // TODO ideally make dynamic because of MMU_TEST_CONFIG
-    return (
-      (this.$typedState.printer.printer.configfile.config.mmu?.extruder_force_homing ?? '0') === '1'
+    return mmuSettings(
+      printer.configfile.settings,
+      this.mmuState?.config_changes ?? {},
+      unit?.name ?? ''
     )
   }
 
+  get configGateHomingEndstop(): string {
+    const endstop = this.mmuSettings.gate_homing_endstop
+    return typeof endstop === 'string' ? endstop : 'encoder'
+  }
+
+  get configExtruderHomingEndstop(): string {
+    const endstop = this.mmuSettings.extruder_homing_endstop
+    return typeof endstop === 'string' ? endstop : 'none'
+  }
+
+  get configExtruderForceHoming(): boolean {
+    return Number(this.mmuSettings.extruder_force_homing ?? 0) === 1
+  }
+
   get configTMacroColor(): string {
-    // TODO ideally make dynamic because of MMU_TEST_CONFIG
-    return this.$typedState.printer.printer.configfile.config.mmu?.t_macro_color ?? 'slicer'
+    const color = this.mmuSettings.t_macro_color
+    return typeof color === 'string' ? color : 'slicer'
   }
 
   readonly T_MACRO_COLOR_OPTIONS: string[] = ['slicer', 'allgates', 'gatemap', 'off']
