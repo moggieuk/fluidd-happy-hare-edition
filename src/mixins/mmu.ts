@@ -188,7 +188,9 @@ export default class MmuMixin extends Vue {
   }
 
   get filamentPosition(): string {
-    return (this.mmuState?.filament_position ?? 0).toFixed(1)
+    return (this.mmuState?.filament_position_live ?? this.mmuState?.filament_position ?? 0).toFixed(
+      1
+    )
   }
 
   get filamentPos(): number {

@@ -1421,6 +1421,7 @@ app:
       filament_position: Filament Position
       flow: FLOW
       gear: Gear
+      homing_to: Homing to %{sensor}
       last_error: Last Error
       neutral: Neutral
       pre_gate: Pre-Gate
