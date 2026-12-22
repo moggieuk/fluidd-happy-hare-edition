@@ -93,14 +93,14 @@
       {{ encoderFlowRate }}%
     </text>
     <text
-      v-if="encoderDetectionMode === 2"
+      v-if="detectionStateText"
       x="70"
       y="122"
       text-anchor="middle"
       class="small-text-color"
       font-size="12px"
     >
-      {{ $t('app.mmu.label.auto') }}
+      {{ detectionStateText }}
     </text>
     <text
       x="32"
@@ -126,6 +126,7 @@
 import { Component, Mixins, Prop, Ref, Watch } from 'vue-property-decorator'
 import MmuMixin from '@/mixins/mmu'
 import StateMixin from '@/mixins/state'
+import { encoderDetectionState } from '@/util/mmu-encoder-state'
 
 @Component({})
 export default class MmuClogMeter extends Mixins(StateMixin, MmuMixin) {
@@ -147,6 +148,19 @@ export default class MmuClogMeter extends Mixins(StateMixin, MmuMixin) {
   x1MinHeadroom: number = 70 + 64 * Math.cos(((120 + 0) * Math.PI) / 180)
   y1MinHeadroom: number = 70 + 64 * Math.sin(((120 + 0) * Math.PI) / 180)
   headroomWarning: boolean = false
+
+  get detectionStateText(): string | null {
+    switch (encoderDetectionState(this.encoderDetectionMode, this.encoderEnabled)) {
+      case 'off':
+        return this.$t('app.mmu.label.encoder_off').toString()
+      case 'inactive':
+        return this.$t('app.mmu.label.encoder_inactive').toString()
+      case 'auto':
+        return this.$t('app.mmu.label.auto').toString()
+      default:
+        return null
+    }
+  }
 
   get headroomArc(): number {
     return (

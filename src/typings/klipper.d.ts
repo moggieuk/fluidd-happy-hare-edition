@@ -12,6 +12,8 @@ declare namespace Klipper {
 
   export type MmuUnitKey = `unit_${Digit}` | `unit_${NonZeroDigit}${Digit}`
 
+  export type MmuEncoderDetectionMode = 0 | 1 | 2
+
   export type AfcUnitKey =
     `${'AFC_BoxTurtle' | 'AFC_NightOwl' | 'AFC_QuattroBox' | 'AFC_HTLF'} ${string}`
 
@@ -734,10 +736,10 @@ declare namespace Klipper {
       min_headroom: number
       headroom: number
       desired_headroom: number
-      detection_mode: number
+      detection_mode: MmuEncoderDetectionMode
       enabled: boolean
       flow_rate: number
-    }
+    } | null
     config_changes?: Record<string, Record<string, unknown>>
   }
 
