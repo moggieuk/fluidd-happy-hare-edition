@@ -291,7 +291,11 @@
         </v-col>
       </v-row>
 
-      <v-row dense>
+      <v-row
+        v-for="leds in localLeds"
+        :key="`leds_${leds.unit ?? 'all'}`"
+        dense
+      >
         <v-col
           cols="3"
           class="d-flex align-center"
@@ -300,16 +304,22 @@
             <span class="settings-row-title">
               {{ $t('app.mmu.label.leds') }}
             </span>
+            <span
+              v-if="leds.unit != null && numUnits > 1"
+              class="settings-row-subtitle"
+            >
+              {{ unitDisplayName(leds.unit) }}
+            </span>
             <v-switch
-              v-model="localLedEnable"
-              :disabled="!mmuLeds"
+              v-model="leds.enable"
+              :disabled="!ledsState(leds.unit)"
               :label="$t('app.mmu.label.enable')"
               hide-details
               class="short-switch"
             />
             <v-switch
-              v-model="localLedAnimation"
-              :disabled="!ledEffectModule"
+              v-model="leds.animation"
+              :disabled="!ledEffectModule(leds.unit)"
               :label="$t('app.mmu.label.animation')"
               hide-details
               class="short-switch"
@@ -319,16 +329,16 @@
         <v-col cols="7">
           <v-row
             dense
-            :class="{ 'disabled-row': !hasLedsOfType('entry') }"
+            :class="{ 'disabled-row': !hasLedsOfType(leds.unit, 'entry') }"
           >
             <v-col class="col-4 d-flex justify-end align-center pr-6">
               {{ $t('app.mmu.label.entry') }}
             </v-col>
             <v-col class="col-8 d-flex align-center">
               <v-select
-                v-model="localEntryEffect"
+                v-model="leds.entryEffect"
                 :items="LED_OPTIONS"
-                :disabled="!hasLedsOfType('entry')"
+                :disabled="!hasLedsOfType(leds.unit, 'entry')"
                 hide-details
                 outlined
                 dense
@@ -337,16 +347,16 @@
           </v-row>
           <v-row
             dense
-            :class="{ 'disabled-row': !hasLedsOfType('exit') }"
+            :class="{ 'disabled-row': !hasLedsOfType(leds.unit, 'exit') }"
           >
             <v-col class="col-4 d-flex justify-end align-center pr-6">
               {{ $t('app.mmu.label.exit') }}
             </v-col>
             <v-col class="col-8 d-flex align-center">
               <v-select
-                v-model="localExitEffect"
+                v-model="leds.exitEffect"
                 :items="LED_OPTIONS"
-                :disabled="!hasLedsOfType('exit')"
+                :disabled="!hasLedsOfType(leds.unit, 'exit')"
                 hide-details
                 outlined
                 dense
@@ -355,16 +365,16 @@
           </v-row>
           <v-row
             dense
-            :class="{ 'disabled-row': !hasLedsOfType('status') }"
+            :class="{ 'disabled-row': !hasLedsOfType(leds.unit, 'status') }"
           >
             <v-col class="col-4 d-flex justify-end align-center pr-6">
               {{ $t('app.mmu.label.status') }}
             </v-col>
             <v-col class="col-8 d-flex align-center">
               <v-select
-                v-model="localStatusEffect"
+                v-model="leds.statusEffect"
                 :items="LED_STATUS_OPTIONS"
-                :disabled="!hasLedsOfType('status')"
+                :disabled="!hasLedsOfType(leds.unit, 'status')"
                 hide-details
                 outlined
                 dense
@@ -381,7 +391,7 @@
             color="secondary"
             :disabled="!canSend"
             :loading="hasWait($waits.onMmuLed)"
-            @click="updateLeds"
+            @click="updateLeds(leds)"
           >
             <v-icon> $mmuUpdateLeds </v-icon>
           </v-btn>
@@ -437,6 +447,7 @@ import { Mixins, VModel, Watch } from 'vue-property-decorator'
 import BrowserMixin from '@/mixins/browser'
 import MmuMixin from '@/mixins/mmu'
 import StateMixin from '@/mixins/state'
+import type { MmuLedSettings } from '@/types/mmu'
 import isKeyOf from '@/util/is-key-of'
 
 @Component({})
@@ -444,21 +455,13 @@ export default class MmuMaintenanceDialog extends Mixins(BrowserMixin, StateMixi
   @VModel({ required: true })
   open!: boolean
 
-  private localLedEnable: boolean = true
-  private localLedAnimation: boolean = true
-  private localEntryEffect: string = 'off'
-  private localExitEffect: string = 'off'
-  private localStatusEffect: string = 'off'
+  private localLeds: MmuLedSettings[] = []
   private localTMacroColor: string = 'slicer'
 
   @Watch('open')
   onOpenChanged(newValue: boolean): void {
     if (newValue) {
-      this.localLedEnable = this.macroVarsLedEnable
-      this.localLedAnimation = this.macroVarsLedAnimation
-      this.localEntryEffect = this.macroVarsDefaultEntryEffect
-      this.localExitEffect = this.macroVarsDefaultExitEffect
-      this.localStatusEffect = this.macroVarsDefaultStatusEffect
+      this.localLeds = this.ledSettings()
       this.localTMacroColor = this.configTMacroColor
     }
   }
@@ -467,23 +470,53 @@ export default class MmuMaintenanceDialog extends Mixins(BrowserMixin, StateMixi
     return Array.from({ length: this.numUnits }, (_, k) => k)
   }
 
-  get mmuLeds(): boolean {
-    return this.$typedState.printer.printer.mmu_leds != null
+  private ledsState(unit?: number): Klipper.MmuLedsState | Klipper.MmuUnitLedsState | undefined {
+    const printer = this.$typedState.printer.printer
+
+    return unit == null ? printer.mmu_leds : printer[`mmu_leds ${this.unitDetails(unit).name}`]
   }
 
-  private hasLedsOfType(type: string): boolean {
-    const mmuLeds = this.$typedState.printer.printer.mmu_leds
+  private ledSettings(): MmuLedSettings[] {
+    const settings = this.unitArray.flatMap(unit => {
+      const leds = this.$typedState.printer.printer[`mmu_leds ${this.unitDetails(unit).name}`]
 
-    return (
-      mmuLeds != null &&
-      isKeyOf(type, mmuLeds) &&
-      typeof mmuLeds[type] === 'number' &&
-      mmuLeds[type] > 0
-    )
+      return leds
+        ? [
+            {
+              unit,
+              enable: leds.enabled,
+              animation: leds.animation,
+              entryEffect: leds.entry_effect,
+              exitEffect: leds.exit_effect,
+              statusEffect: leds.status_effect
+            }
+          ]
+        : []
+    })
+
+    return settings.length > 0
+      ? settings
+      : [
+          {
+            enable: this.macroVarsLedEnable,
+            animation: this.macroVarsLedAnimation,
+            entryEffect: this.macroVarsDefaultEntryEffect,
+            exitEffect: this.macroVarsDefaultExitEffect,
+            statusEffect: this.macroVarsDefaultStatusEffect
+          }
+        ]
   }
 
-  get ledEffectModule(): boolean {
-    return this.$typedState.printer.printer.mmu_leds?.led_effect_module ?? false
+  private hasLedsOfType(unit: number | undefined, type: string): boolean {
+    const leds = this.ledsState(unit)
+
+    return leds != null && isKeyOf(type, leds) && typeof leds[type] === 'number' && leds[type] > 0
+  }
+
+  private ledEffectModule(unit?: number): boolean {
+    const leds = this.ledsState(unit)
+
+    return leds != null && ('led_effect_module' in leds ? leds.led_effect_module : true)
   }
 
   private unitDisplayName(unitIndex: number): string {
@@ -491,14 +524,15 @@ export default class MmuMaintenanceDialog extends Mixins(BrowserMixin, StateMixi
     return `MMU #${unitIndex + 1} - ${name}`
   }
 
-  private updateLeds() {
+  private updateLeds(leds: MmuLedSettings) {
     const command: string = `
             MMU_LED QUIET=1
-            ENABLE=${this.localLedEnable ? 1 : 0}
-            ANIMATION=${this.localLedAnimation ? 1 : 0}
-            ENTRY_EFFECT=${this.localEntryEffect}
-            EXIT_EFFECT=${this.localExitEffect}
-            STATUS_EFFECT=${this.localStatusEffect}
+            ${leds.unit != null ? `UNIT=${leds.unit}` : ''}
+            ENABLE=${leds.enable ? 1 : 0}
+            ANIMATION=${leds.animation ? 1 : 0}
+            ENTRY_EFFECT=${leds.entryEffect}
+            EXIT_EFFECT=${leds.exitEffect}
+            STATUS_EFFECT=${leds.statusEffect}
         `
       .replace(/\s+/g, ' ')
       .trim()

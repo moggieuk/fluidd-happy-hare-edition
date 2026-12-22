@@ -165,6 +165,8 @@ declare namespace Klipper {
 
       mmu_leds: MmuLedsState
 
+      [key: `mmu_leds ${string}`]: MmuUnitLedsState
+
       mmu_machine: MmuMachineState
 
       AFC: AfcState
@@ -748,6 +750,19 @@ declare namespace Klipper {
     led_effect_module: boolean
     num_gates: number
     default_frame_rate: number
+  }
+
+  export interface MmuUnitLedsState {
+    exit: number
+    entry: number
+    status: number
+    logo: number
+    enabled: boolean
+    animation: boolean
+    exit_effect: string
+    entry_effect: string
+    status_effect: string
+    num_gates: number
   }
 
   type MmuMachineStateBaseType = {
