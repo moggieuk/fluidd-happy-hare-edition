@@ -5,6 +5,7 @@ import type { AppFileWithMeta } from '@/store/files/types'
 import type { Spool } from '@/store/spoolman/types'
 import type { MmuGateDetails, SlicerToolDetails, MmuUnitDetails } from '@/types'
 import { mmuSettings } from '@/util/mmu-settings'
+import { v4SensorName, withV4SensorNames } from '@/util/mmu-sensor-names'
 
 @Component({})
 export default class MmuMixin extends Vue {
@@ -442,8 +443,12 @@ export default class MmuMixin extends Vue {
   readonly SPOOLMAN_PULL = 'pull' // Spoolman db is the source of truth
 
   get sensors(): Record<string, boolean | null> {
-    return this.mmuState?.sensors ?? {}
+    return withV4SensorNames(this.mmuState?.sensors ?? {})
   }
+
+  readonly SENSOR_ENTRY = 'mmu_entry'
+  readonly SENSOR_EXIT = 'mmu_exit'
+  readonly SENSOR_SHARED_EXIT = 'mmu_shared_exit'
 
   readonly ESPOOLER_REWIND = 'rewind'
   readonly ESPOOLER_ASSIST = 'assist'
@@ -496,7 +501,7 @@ export default class MmuMixin extends Vue {
 
   get configGateHomingEndstop(): string {
     const endstop = this.mmuSettings.gate_homing_endstop
-    return typeof endstop === 'string' ? endstop : 'encoder'
+    return typeof endstop === 'string' ? v4SensorName(endstop) : 'encoder'
   }
 
   get configExtruderHomingEndstop(): string {
