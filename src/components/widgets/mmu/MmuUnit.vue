@@ -84,6 +84,31 @@
                   {{ item.label }}
                 </v-btn>
               </v-list-item>
+              <template v-if="td1MenuItems(g).length">
+                <v-divider />
+                <v-subheader
+                  class="compact-subheader d-block text-subtitle-2 text-center mb-0 h-auto pb-2"
+                >
+                  {{ $t('app.mmu.label.td1') }}
+                </v-subheader>
+                <v-list-item
+                  v-for="(item, i) in td1MenuItems(g)"
+                  :key="`td1_${i}`"
+                >
+                  <v-btn
+                    small
+                    style="width: 100%"
+                    :disabled="isItemDisabled(item, g)"
+                    :loading="item.wait && hasWait(item.wait)"
+                    @click="runMenuItem(item, g)"
+                  >
+                    <v-icon left>
+                      {{ item.icon }}
+                    </v-icon>
+                    {{ item.label }}
+                  </v-btn>
+                </v-list-item>
+              </template>
             </v-list>
           </v-menu>
 
@@ -170,6 +195,15 @@ import BrowserMixin from '@/mixins/browser'
 import MmuMixin from '@/mixins/mmu'
 import StateMixin from '@/mixins/state'
 import type { MmuGateDetails } from '@/types'
+import type { MmuGateMenuState, MmuTd1Action } from '@/util/mmu-gate-menu'
+import {
+  canLoad,
+  canPreload,
+  canScanNfc,
+  canUnload,
+  hasNfcReader,
+  td1MenuItems
+} from '@/util/mmu-gate-menu'
 
 type MenuDisabled = boolean | ((gate: number) => boolean)
 
@@ -336,19 +370,71 @@ export default class MmuUnit extends Mixins(BrowserMixin, StateMixin, MmuMixin) 
     this.closeContextMenu()
 
     if (item.action.kind === 'gcode') {
-      this.sendGcode(`${item.action.command} GATE=${gate}`, item.wait)
+      this.sendGcode(item.action.command, item.wait)
     } else {
       item.action.fn(gate)
     }
   }
 
-  contextMenuItems(gate: number): ContextMenuItem[] {
-    const items = this.allContextMenuItems
-    if (gate < 0) return items.slice(0, 1)
-    return items
+  get gateMenuState(): MmuGateMenuState {
+    const unit = this.mmuMachineUnit
+
+    return {
+      selectedGate: this.gate,
+      filamentPos: this.filamentPos,
+      gateStatus: this.gateStatus,
+      firstGate: unit.firstGate,
+      numGates: unit.numGates,
+      canCrossload: unit.canCrossload,
+      nfcReaders: unit.nfcReaders,
+      nfc: this.mmuState?.nfc,
+      td1: this.mmuState?.td1,
+      gateTd1Color: this.mmuState?.gate_td1_color
+    }
   }
 
-  get allContextMenuItems(): ContextMenuItem[] {
+  loadMenuItems(gate: number): ContextMenuItem[] {
+    const isBypass = gate === this.TOOL_GATE_BYPASS
+
+    return [
+      {
+        icon: '$mmuLoad',
+        label: this.$t(isBypass ? 'app.mmu.btn.load_ext' : 'app.mmu.btn.load').toString(),
+        wait: this.$waits.onMmuLoad,
+        action: { kind: 'gcode', command: 'MMU_LOAD' },
+        disabled: gate => !this.canSend || !canLoad(this.gateMenuState, gate)
+      },
+      {
+        icon: '$mmuUnload',
+        label: this.$t(isBypass ? 'app.mmu.btn.unload_ext' : 'app.mmu.btn.unload').toString(),
+        wait: this.$waits.onMmuUnload,
+        action: { kind: 'gcode', command: 'MMU_UNLOAD' },
+        disabled: gate => !this.canSend || !canUnload(this.gateMenuState, gate)
+      }
+    ]
+  }
+
+  td1MenuItems(gate: number): ContextMenuItem[] {
+    const td1Items: Record<MmuTd1Action, { icon: string; label: string }> = {
+      measure: { icon: '$mmuTd1Measure', label: 'app.mmu.btn.td1_measure' },
+      measure_moves: { icon: '$mmuTd1Measure', label: 'app.mmu.btn.td1_measure_moves_filament' },
+      apply_color: { icon: '$mmuTd1ApplyColor', label: 'app.mmu.btn.td1_apply_color' },
+      auto_on: { icon: '$mmuTd1Auto', label: 'app.mmu.btn.td1_auto_on' },
+      auto_off: { icon: '$mmuTd1Auto', label: 'app.mmu.btn.td1_auto_off' },
+      enable: { icon: '$mmuTd1Power', label: 'app.mmu.btn.td1_enable' },
+      disable: { icon: '$mmuTd1Power', label: 'app.mmu.btn.td1_disable' }
+    }
+
+    return td1MenuItems(this.gateMenuState, gate).map(item => ({
+      icon: td1Items[item.action].icon,
+      label: this.$t(td1Items[item.action].label).toString(),
+      wait: this.$waits.onMmuTd1,
+      action: { kind: 'gcode', command: item.command },
+      disabled: !this.canSend || item.disabled
+    }))
+  }
+
+  contextMenuItems(gate: number): ContextMenuItem[] {
     const isLoaded = this.filamentPos === this.FILAMENT_POS_LOADED
     const canCrossload = this.unitDetails(this.unitIndex).canCrossload
 
@@ -368,26 +454,44 @@ export default class MmuUnit extends Mixins(BrowserMixin, StateMixin, MmuMixin) 
         icon: '$mmuPreload',
         label: this.$t('app.mmu.btn.preload').toString(),
         wait: this.$waits.onMmuPreload,
-        action: { kind: 'gcode', command: 'MMU_PRELOAD' },
-        disabled: gate =>
-          !this.canSend || (gate === this.gate && !canCrossload) || (gate === this.gate && isLoaded)
+        action: { kind: 'gcode', command: `MMU_PRELOAD GATE=${gate}` },
+        disabled: gate => !this.canSend || !canPreload(this.gateMenuState, gate)
       },
+      ...this.loadMenuItems(gate),
       {
         icon: '$mmuEject',
         label: this.$t('app.mmu.btn.eject').toString(),
         wait: this.$waits.onMmuEject,
-        action: { kind: 'gcode', command: 'MMU_EJECT' },
+        action: { kind: 'gcode', command: `MMU_EJECT GATE=${gate}` },
         disabled: gate => !this.canSend || (gate !== this.gate && !canCrossload)
       },
       {
         icon: '$mmuChangeTool',
         label: this.$t('app.mmu.btn.change_tool').toString(),
         wait: this.$waits.onMmuChangeTool,
-        action: { kind: 'gcode', command: 'MMU_CHANGE_TOOL' },
+        action: { kind: 'gcode', command: `MMU_CHANGE_TOOL GATE=${gate}` },
         disabled: gate => !this.canSend || gate === this.gate || this.isPrinting
+      },
+      {
+        icon: '$mmuCheckGate',
+        label: this.$t('app.mmu.btn.check_gate').toString(),
+        wait: this.$waits.onMmuCheckGate,
+        action: { kind: 'gcode', command: `MMU_CHECK_GATE GATE=${gate}` },
+        disabled: !this.canSend
       }
     ]
 
+    if (hasNfcReader(this.gateMenuState, gate)) {
+      items.push({
+        icon: '$mmuScanNfc',
+        label: this.$t('app.mmu.btn.scan_nfc').toString(),
+        wait: this.$waits.onMmuNfcScan,
+        action: { kind: 'gcode', command: `MMU_NFC_SCAN GATE=${gate}` },
+        disabled: gate => !this.canSend || !canScanNfc(this.gateMenuState, gate)
+      })
+    }
+
+    if (gate < 0) return [items[0], ...this.loadMenuItems(gate)]
     return items
   }
 
