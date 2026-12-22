@@ -38,7 +38,7 @@ export default class MmuMixin extends Vue {
     return this.mmuState?.encoder?.detection_length ?? 0
   }
 
-  get encoderDetectionMode(): number {
+  get encoderDetectionMode(): Klipper.MmuEncoderDetectionMode {
     return this.mmuState?.encoder?.detection_mode ?? 0
   }
 
