@@ -1426,9 +1426,11 @@ app:
       filament_position: Filament Position
       flow: FLOW
       gear: Gear
+      hub_gate: Hub (Gate)
       last_error: Last Error
       neutral: Neutral
       pre_gate: Pre-Gate
+      shared_exit: Shared Exit
       status: Status
       tangle: TANGLE
       tension: Tension
