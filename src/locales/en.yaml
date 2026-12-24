@@ -1436,6 +1436,22 @@ app:
       empty: Empty
       color: Color
       spoolid: Spool ID
+    gate_menu:
+      scan_nfc: Scan NFC
+      td1: TD-1
+      td1_apply_color: Apply Measured Color
+      td1_auto_off: Stop Scan on Load
+      td1_auto_on: Scan on Every Load
+      td1_disable: Disable
+      td1_enable: Enable
+      td1_measure: Measure
+      td1_measure_moves: Measure (Moves Filament)
+    gate_details:
+      bad_td: TD must be a positive number
+      measured_color: Measured color
+      td: TD
+      vendor: Vendor
+      weight: Weight
     msg:
       reset_gate_map_confirmation: This will reset the entire gate map back to
         the default defined in 'mmu_parameters.cfg' or empty map if no defaults
