@@ -1500,6 +1500,27 @@ app:
       show_logos: Show Logos
       show_climate: Show Climate Info
       show_unavailable_spool_color: Show Unavailable Spools
+    filament_status:
+      buffer_model: 'Model: %{value}'
+      disabled: Disabled
+      drive_extruder: 'Drive: extruder only'
+      drive_gear: 'Drive: gear only'
+      drive_gear_extruder: 'Drive: gear + extruder'
+      drive_synced: 'Drive: gear synced to extruder'
+      encoder_analog: 'Analog: %{value}'
+      encoder_mode_auto: Auto
+      encoder_mode_static: Static
+      flow_rate_calibrated: 'Calibrated flow rate: %{value}'
+      guard: Guard
+      homing_to: Homing to %{sensor}
+      inactive: Inactive
+      'off': 'Off'
+      rate: Rate
+      rd_correction: 'Rotation distance correction: %{value}'
+      reset_encoder: Reset encoder
+      tangle_prevention: Anti-tangle
+      tangle_prevention_boosted: Boost
+      tangle_prevention_on: 'On'
   sensors:
     title:
       sensors: Sensors
