@@ -165,6 +165,8 @@ declare namespace Klipper {
 
       mmu_leds: MmuLedsState
 
+      [key: `mmu_leds ${string}`]: MmuUnitLedsState
+
       mmu_machine: MmuMachineState
 
       AFC: AfcState
@@ -646,13 +648,104 @@ declare namespace Klipper {
     temperature?: number
   }
 
+  export interface MmuSelectorState {
+    servo?: string
+    grip?: string
+    has_bypass?: boolean
+  }
+
+  export interface MmuEncoderState {
+    encoder_pos: number
+    detection_length: number
+    min_headroom: number
+    headroom: number
+    desired_headroom: number
+    detection_mode: number
+    enabled: boolean
+    flow_rate: number
+    analog?: {
+      value: number
+      count: number
+      max_speed?: number
+    }
+  }
+
+  export interface MmuFlowguardState {
+    active: boolean
+    enabled: boolean | number
+    encoder_mode?: number
+    trigger?: string
+    reason?: string
+    level?: number
+    max_clog?: number
+    max_tangle?: number
+  }
+
+  export interface MmuTanglePreventionState {
+    enabled: boolean
+    active: boolean
+    boosted: boolean
+    threshold: number
+    release: number
+  }
+
+  export interface MmuDryingState {
+    temp: number | null
+    time: number | null
+    humidity_target: number | null
+    start_time: number | null
+    end_time: number | null
+  }
+
+  export interface MmuNfcReaderState {
+    enabled: boolean
+    active: boolean
+    alive: boolean
+    present: boolean
+    uid: string | null
+  }
+
+  export interface MmuNfcState {
+    unit: string
+    polling: boolean
+    shared: MmuNfcReaderState | null
+    gates: Record<string, MmuNfcReaderState>
+  }
+
+  export interface MmuFansState {
+    unit: string
+    first_gate: number
+    per_gate: boolean
+    enabled: boolean
+    modes: (number | null)[]
+  }
+
+  export interface MmuPendingNfcTag {
+    uid: string
+    unit: number | string | null
+    deep_read: boolean
+  }
+
+  export interface MmuPendingTd1 {
+    td: number | null
+    color: string | null
+    scan_time: number
+  }
+
+  export type MmuSyncFeedbackState =
+    | 'compressed'
+    | 'tension'
+    | 'neutral'
+    | 'inactive'
+    | 'disabled'
+    | 'unavailable'
+    | ''
+
+  // Optional fields are missing in Happy Hare v3 or in v4
   export interface MmuState {
     enabled: boolean
     num_gates: number
     is_homed: boolean
-    is_locked: boolean
-    is_paused: boolean
-    is_in_print: boolean
     print_state: string
     unit: number
     tool: number
@@ -663,23 +756,42 @@ declare namespace Klipper {
     next_tool: number
     toolchange_purge_volume: number
     last_toolchange: string
-    runout: boolean
     operation: string
     filament: string
     filament_position: number
+    filament_position_live?: number
     filament_pos: number
     filament_direction: number
+    filament_cut_fragment?: number
+    filament_cut_fragment_position?: number | null
+    filament_remaining?: number
+    filament_remaining_color?: string
+    filament_remaining_material?: string
+    filament_remaining_temp?: number
+    homing?: { endstops: string[] } | null
+    config_changes?: Record<string, Record<string, unknown>>
+    pending_spool_id?: number
+    pending_spool_id_timeout?: number | null
+    pending_nfc_tag?: MmuPendingNfcTag | null
+    pending_td1?: MmuPendingTd1 | null
     ttg_map: number[]
     endless_spool_groups: number[]
     gate_status: number[]
     gate_filament_name: string[]
     gate_material: string[]
-    gate_vendor?: string[] // Happy Hare 4.0+
+    gate_vendor?: string[]
     gate_color: string[]
     gate_temperature: number[]
     gate_spool_id: number[]
     gate_speed_override: number[]
     gate_color_rgb: number[][]
+    gate_remaining_weight?: number[]
+    gate_initial_weight?: number[]
+    gate_td?: (number | null)[]
+    gate_td1_color?: string[]
+    gate_spool_rfid?: string[]
+    nfc?: MmuNfcState[]
+    td1?: string[]
     slicer_color_rgb: number[][]
     tool_extrusion_multipliers: number[]
     tool_speed_multipliers: number[]
@@ -698,47 +810,37 @@ declare namespace Klipper {
       skip_automap: boolean
     }
     action: string
-    has_bypass: boolean
+    has_bypass?: boolean
     sync_drive: boolean
-    sync_feedback_state: string
-    sync_feedback_enabled: boolean
-    sync_feedback_flow_rate: number
-    sync_feedback_bias_modelled: number
-    clog_detection: number
-    clog_detection_enabled: number
-    endless_spool: number
+    sync_mode?: number
+    sync_feedback_state: MmuSyncFeedbackState | null
+    sync_feedback_enabled: boolean | null
+    sync_feedback_flow_rate: number | null
+    sync_feedback_flow_rate_calibrated?: number | null
+    sync_feedback_rd_correction?: number | null
+    sync_feedback_bias_modelled: number | null
+    sync_feedback_bias_raw?: number | null
+    flowguard?: MmuFlowguardState | null
+    tangle_prevention?: MmuTanglePreventionState | null
     endless_spool_enabled: number
     print_start_detection: number
     reason_for_pause: string
-    extruder_filament_remaining: number
+    pause_hint?: string
+    hotend_off_time?: number | null
+    idle_timeout_time?: number | null
     spoolman_support: string
     enable_spoolman: number
     bowden_progress: number
-    espooler: string[]
-    espooler_active: string
-    servo: string
+    espooler?: string[]
+    espooler_active?: string
+    selector?: MmuSelectorState
+    servo?: string
     grip?: string
     sensors: Record<string, boolean | null>
     drying_state?: string[]
-    flowguard?: {
-      trigger: string
-      reason: string
-      level: number
-      max_clog: number
-      max_tangle: number
-      active: boolean
-      enabled: boolean
-    }
-    encoder?: {
-      encoder_pos: number
-      detection_length: number
-      min_headroom: number
-      headroom: number
-      desired_headroom: number
-      detection_mode: number
-      enabled: boolean
-      flow_rate: number
-    }
+    drying?: (MmuDryingState | null)[]
+    fans?: MmuFansState[]
+    encoder?: MmuEncoderState | null
   }
 
   export interface MmuLedsState {
@@ -751,14 +853,30 @@ declare namespace Klipper {
     default_frame_rate: number
   }
 
+  export interface MmuUnitLedsState {
+    exit: number
+    entry: number
+    status: number
+    logo: number
+    enabled: boolean | string
+    animation: boolean | string
+    exit_effect: string
+    entry_effect: string
+    status_effect: string
+    logo_effect: string | number[]
+    num_gates: number
+  }
+
   type MmuMachineStateBaseType = {
     [key in MmuUnitKey]?: {
       name: string
+      display_name?: string
       vendor: string
       version: string
       num_gates: number
       first_gate: number
       selector_type: string
+      is_homed?: boolean
       variable_rotation_distances: boolean
       variable_bowden_lengths: boolean
       require_bowden_move: boolean
@@ -766,15 +884,27 @@ declare namespace Klipper {
       can_crossload: boolean
       has_bypass: boolean
       multi_gear: boolean
+      filament_buffer?: boolean
       environment_sensor?: string
       filament_heater?: string
       environment_sensors?: string[]
       filament_heaters?: string[]
+      encoders?: string[]
+      fan?: string
+      fans?: string[]
+      vent_servo?: string
+      vent_servos?: string[]
+      nfc_reader?: string
+      nfc_readers?: (string | null)[]
+      td1_device?: string
+      td1_devices?: (string | null)[]
     }
   }
 
   export interface MmuMachineState extends MmuMachineStateBaseType {
     num_units: number
+    num_gates?: number
+    happy_hare_version?: string
   }
 
   export type AfcStateState =
