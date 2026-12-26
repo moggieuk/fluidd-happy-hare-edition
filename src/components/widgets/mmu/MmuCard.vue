@@ -330,30 +330,6 @@ export default class MmuCard extends Mixins(StateMixin, MmuMixin) {
     })
   }
 
-  get hasSyncFeedback(): boolean {
-    return (
-      this.hasFilamentCompressionSensor ||
-      this.hasFilamentTensionSensor ||
-      this.hasFilamentProportionalSensor
-    )
-  }
-
-  get hasFilamentProportionalSensor(): boolean {
-    return this.hasSensor('filament_proportional')
-  }
-
-  get hasFilamentCompressionSensor(): boolean {
-    return this.hasSensor('filament_compression')
-  }
-
-  get hasFilamentTensionSensor(): boolean {
-    return this.hasSensor('filament_tension')
-  }
-
-  private hasSensor(sensorName: string): boolean {
-    return sensorName in this.sensors
-  }
-
   openEditGateMapDialog(gate?: number | null) {
     this.initialEditGate = typeof gate === 'number' ? gate : null
     this.showEditGateMapDialog = true
