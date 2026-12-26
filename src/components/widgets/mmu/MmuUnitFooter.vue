@@ -2,17 +2,23 @@
   <div class="footer-row d-flex flex-row align-center px-2 pb-1">
     <div
       v-if="showFooter && showLogos"
-      class="mmu-logo"
+      class="mmu-logo flex-grow-0 flex-shrink-0"
       :style="{
+        width: `${logoHeight + 6}px`,
         height: `${logoHeight}px`
       }"
     >
       <inline-svg
         :src="vendorLogoUrl"
+        width="100%"
         height="100%"
         @error="logoError = true"
       />
     </div>
+    <div
+      v-if="showLogoRule"
+      class="mmu-logo-rule flex-grow-0 flex-shrink-0"
+    />
     <div
       v-if="showFooter"
       class="flex-grow-1 flex-shrink-1 min-width-0 text-caption"
@@ -26,7 +32,7 @@
       <v-tooltip
         v-if="showDetails && showClimate"
         v-model="isTooltipOpen"
-        :disabled="!showPerGateReport"
+        :disabled="!showReport"
         top
         open-delay="500"
       >
@@ -42,7 +48,7 @@
             >
               <v-icon
                 v-if="showClimateIcons"
-                size="18"
+                size="16"
                 class="blue--text ml-n1"
                 >$mmuHumidity</v-icon
               >
@@ -54,18 +60,28 @@
             >
               <v-icon
                 v-if="showClimateIcons"
-                size="18"
+                size="16"
                 class="deep-orange--text"
                 >$mmuTemp</v-icon
               >
               {{ unitClimateTemp }}
             </span>
             <span
+              v-if="unitFans.length"
+              class="d-inline-flex align-center mr-2"
+            >
+              <v-icon
+                size="17"
+                :class="fanRunning ? 'cyan--text' : 'text--disabled'"
+                >$fan</v-icon
+              >
+            </span>
+            <span
               v-if="unitHeaterIcon"
               class="d-inline-flex align-center ml-auto"
             >
               <v-icon
-                size="22"
+                size="17"
                 class="red--text"
                 >{{ unitHeaterIcon }}</v-icon
               >
@@ -85,6 +101,8 @@ import BrowserMixin from '@/mixins/browser'
 import MmuMixin from '@/mixins/mmu'
 import StateMixin from '@/mixins/state'
 import type { Sensor } from '@/store/printer/types'
+import { mmuDurationText, mmuUnitFans } from '@/util/mmu-unit-status'
+import type { MmuUnitFan } from '@/util/mmu-unit-status'
 
 @Component
 export default class MmuUnitFooter extends Mixins(BrowserMixin, StateMixin, MmuMixin) {
@@ -109,7 +127,10 @@ export default class MmuUnitFooter extends Mixins(BrowserMixin, StateMixin, MmuM
   @Watch('isTooltipOpen')
   onTooltipOpenChanged(open: boolean) {
     if (!open) return
-    this.perGateReportCached = this.generatePerGateReport()
+    this.perGateReportCached = [
+      ...this.unitReport(),
+      ...(this.showPerGateReport ? [this.generatePerGateReport()] : [])
+    ].join('\n')
   }
 
   get vendorLogo(): string {
@@ -139,6 +160,12 @@ export default class MmuUnitFooter extends Mixins(BrowserMixin, StateMixin, MmuM
 
   get showLogos(): boolean {
     return this.$typedState.config.uiSettings.mmu.showLogos
+  }
+
+  get showLogoRule(): boolean {
+    return (
+      this.showFooter && this.showLogos && (this.showName || (this.showDetails && this.showClimate))
+    )
   }
 
   get showClimate(): boolean {
@@ -193,6 +220,63 @@ export default class MmuUnitFooter extends Mixins(BrowserMixin, StateMixin, MmuM
     return this.dryingState
       .slice(start, end)
       .some(state => state === this.DRYING_STATE_ACTIVE || state === this.DRYING_STATE_QUEUED)
+  }
+
+  get unitDrying(): Klipper.MmuDryingState | null {
+    return this.mmuState?.drying?.[this.unitIndex] ?? null
+  }
+
+  get unitFans(): MmuUnitFan[] {
+    const unitRef = `unit_${this.unitIndex}` as Klipper.MmuUnitKey
+    const printer = this.$typedState.printer.printer
+
+    return mmuUnitFans(
+      this.mmuState?.fans,
+      printer.mmu_machine?.[unitRef],
+      name => printer[name]?.speed
+    )
+  }
+
+  get fanRunning(): boolean {
+    return this.unitFans.some(fan => fan.running)
+  }
+
+  private unitReport(): string[] {
+    const lines: string[] = []
+    if (!this.hasPerGateClimateSensors) {
+      const humidity = this.humidity(this.unitClimateSensorObj)
+      const temp = this.temperature(this.unitClimateSensorObj)
+      if (humidity) lines.push(`${this.$t('app.mmu.unit_status.humidity')}: ${humidity}`)
+      if (temp) lines.push(`${this.$t('app.mmu.unit_status.temperature')}: ${temp}`)
+    }
+
+    const drying = this.unitDrying
+    if (!drying && !this.hasPerGateHeaters && this.unitHeaterTemp) {
+      const label = this.$t(`app.mmu.label.${this.unitDryingCycle ? 'drying' : 'heater'}`)
+      lines.push(`${label}: ${this.unitHeaterTemp}`)
+    }
+
+    if (drying) {
+      const temp = this.target({ target: drying.temp })
+      const time = mmuDurationText(drying.time)
+      const humidity = this.humidity({ humidity: drying.humidity_target })
+      if (temp) lines.push(`${this.$t('app.mmu.label.drying')}: ${temp}`)
+      if (time) lines.push(`${this.$t('app.mmu.unit_status.drying_time')}: ${time}`)
+      if (humidity) lines.push(`${this.$t('app.mmu.unit_status.target_humidity')}: ${humidity}`)
+    }
+
+    for (const fan of this.unitFans) {
+      const mode = this.$t(`app.mmu.unit_status.fan_${fan.mode}`)
+      const state = this.$t(`app.mmu.unit_status.${fan.running ? 'fan_running' : 'fan_stopped'}`)
+      const key = fan.gate === null ? 'fan' : 'gate_fan'
+      lines.push(this.$t(`app.mmu.unit_status.${key}`, { gate: fan.gate, mode, state }).toString())
+    }
+
+    return lines
+  }
+
+  get showReport(): boolean {
+    return this.showPerGateReport || this.unitReport().length > 0
   }
 
   get showPerGateReport(): boolean {
@@ -311,6 +395,11 @@ export default class MmuUnitFooter extends Mixins(BrowserMixin, StateMixin, MmuM
   }
 
   get unitHeaterTemp() {
+    const dryingTemp = this.unitDrying?.temp
+    if (typeof dryingTemp === 'number' && dryingTemp > 0) {
+      return `${dryingTemp.toFixed(0)}°C${this.hasPerGateHeaters ? ' ...' : ''}`
+    }
+
     if (!this.unitHeaterObj && this.gate >= 0) return undefined
     if (!this.unitHeaterObj && this.hasPerGateHeaters) return '...'
     const raw = this.unitHeaterObj?.target
@@ -333,9 +422,34 @@ export default class MmuUnitFooter extends Mixins(BrowserMixin, StateMixin, MmuM
 }
 
 .mmu-logo {
-  padding: 4px 12px 4px 0px;
+  padding: 4px 6px 4px 0px;
   fill: currentColor;
   stroke: currentColor;
   opacity: 0.7;
+}
+
+.mmu-logo-rule {
+  align-self: stretch;
+  width: 1px;
+  margin-right: 5px;
+  margin-top: 3px;
+  margin-bottom: 3px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(0, 0, 0, 0.3) 30%,
+    rgba(0, 0, 0, 0.3) 70%,
+    transparent
+  );
+}
+
+.theme--dark .mmu-logo-rule {
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(255, 255, 255, 0.3) 30%,
+    rgba(255, 255, 255, 0.3) 70%,
+    transparent
+  );
 }
 </style>
