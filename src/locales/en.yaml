@@ -1367,6 +1367,7 @@ app:
       grip: Grip
       release: Release
       reset: Reset
+      scan_nfc: Scan NFC
     title:
       headline: Mmu
       mmu_maintenance: MMU Maintenance
@@ -1382,6 +1383,8 @@ app:
       filament_name: Filament Name
       load_speed: Load speed override
       material: Material
+      td: TD
+      vendor: Vendor
       reset: Reset
       temperature: Temperature
       motor_sync: Extruder Motor Sync
@@ -1450,6 +1453,8 @@ app:
       tangle_prevention_on: 'On'
     tooltip:
       empty: Empty
+      measured_color: Measured color
+      weight: Weight
       color: Color
       spoolid: Spool ID
       buffer_model: 'Model: %{value}'
@@ -1479,6 +1484,7 @@ app:
       no_matching_spool: No matching spool found
       are_you_sure: Are you sure?
       bad_temperature: Temperature out of range
+      bad_td: TD must be a positive number
       filament_available: Filament available in gate
       filament_unknown: Unknown filament state (please set)
       filament_empty: Filament not available
