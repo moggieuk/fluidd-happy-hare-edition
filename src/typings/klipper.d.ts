@@ -824,6 +824,7 @@ declare namespace Klipper {
     spoolman_support: string
     enable_spoolman: number
     bowden_progress: number
+    extruder_progress?: number
     espooler?: string[]
     espooler_active?: string
     selector?: MmuSelectorState
