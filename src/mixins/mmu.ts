@@ -324,6 +324,12 @@ export default class MmuMixin extends Vue {
     return gd
   }
 
+  gateTd(gateIndex: number): number | null | undefined {
+    if (gateIndex !== this.TOOL_GATE_BYPASS) return this.mmuState?.gate_td?.[gateIndex]
+
+    return this.gate === gateIndex ? this.mmuState?.active_filament?.td : null
+  }
+
   spoolmanSpool(spoolId: number | null): Spool | undefined {
     if (spoolId != null) {
       return this.$typedGetters['spoolman/getSpoolById'](spoolId)
