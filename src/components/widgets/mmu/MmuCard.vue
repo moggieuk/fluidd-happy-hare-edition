@@ -273,6 +273,7 @@ import MmuSettings from '@/components/widgets/mmu/MmuSettings.vue'
 import MmuTtgMap from '@/components/widgets/mmu/MmuTtgMap.vue'
 import MmuMixin from '@/mixins/mmu'
 import StateMixin from '@/mixins/state'
+import { gcode } from '@/util/gcode-helpers'
 
 @Component({
   components: {
@@ -368,7 +369,7 @@ export default class MmuCard extends Mixins(StateMixin, MmuMixin) {
       return
     }
 
-    this.sendGcode(`MMU_SELECT GATE=${gate}`, this.$waits.onMmuSelect)
+    this.sendGcode(gcode`MMU_SELECT GATE=${gate}`, this.$waits.onMmuSelect)
   }
 
   private editFilament(gate: number) {
