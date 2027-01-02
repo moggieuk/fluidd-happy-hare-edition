@@ -5,12 +5,14 @@ import type { AppFileWithMeta } from '@/store/files/types'
 import type { Spool } from '@/store/spoolman/types'
 import type { MmuGateDetails, SlicerToolDetails, MmuUnitDetails } from '@/types'
 import {
-  mmuEffectiveConfig,
-  mmuEndstopName,
-  mmuSensorKey,
   SENSOR_ENTRY,
   SENSOR_EXIT,
-  SENSOR_SHARED_EXIT
+  SENSOR_SHARED_EXIT,
+  mmuBufferName,
+  mmuEffectiveConfig,
+  mmuEndstopName,
+  mmuHasBuffer,
+  mmuSensorKey
 } from '@/util/mmu'
 
 @Component({})
@@ -47,7 +49,7 @@ export default class MmuMixin extends Vue {
   }
 
   get encoderDetectionMode(): number {
-    return this.mmuState?.encoder?.detection_mode ?? 0
+    return this.mmuState?.flowguard?.encoder_mode ?? this.mmuState?.encoder?.detection_mode ?? 0
   }
 
   get encoderFlowRate(): number {
@@ -140,6 +142,10 @@ export default class MmuMixin extends Vue {
     return ['printing', 'pause_locked', 'paused'].includes(this.printState)
   }
 
+  get isMmuPaused(): boolean {
+    return ['pause_locked', 'paused'].includes(this.printState)
+  }
+
   get isMmuPausedAndLocked(): boolean {
     return ['pause_locked'].includes(this.printState)
   }
@@ -194,7 +200,9 @@ export default class MmuMixin extends Vue {
   }
 
   get filamentPosition(): string {
-    return (this.mmuState?.filament_position ?? 0).toFixed(1)
+    const position = this.mmuState?.filament_position_live ?? this.mmuState?.filament_position
+
+    return (position ?? 0).toFixed(1)
   }
 
   get filamentPos(): number {
@@ -317,6 +325,14 @@ export default class MmuMixin extends Vue {
     return gd
   }
 
+  gateTd(gateIndex: number): number | null | undefined {
+    if (gateIndex !== this.TOOL_GATE_BYPASS) return this.mmuState?.gate_td?.[gateIndex]
+
+    return this.gate === gateIndex && this.tool === gateIndex
+      ? this.mmuState?.active_filament?.td
+      : null
+  }
+
   spoolmanSpool(spoolId: number | null): Spool | undefined {
     if (spoolId != null) {
       return this.$typedGetters['spoolman/getSpoolById'](spoolId)
@@ -429,11 +445,35 @@ export default class MmuMixin extends Vue {
     return state === this.SYNC_FEEDBACK_EXPANDED ? this.SYNC_FEEDBACK_TENSION : state
   }
 
-  readonly SYNC_FEEDBACK_COMPRESSED = 'compressed'
   readonly SYNC_FEEDBACK_TENSION = 'tension'
   readonly SYNC_FEEDBACK_EXPANDED = 'expanded' // `tension` before Happy Hare 3.4.1
-  readonly SYNC_FEEDBACK_NEUTRAL = 'neutral'
   readonly SYNC_FEEDBACK_NONE = ''
+
+  get hasFilamentProportionalSensor(): boolean {
+    return this.sensorKey('filament_proportional') !== undefined
+  }
+
+  get hasSyncFeedback(): boolean {
+    const hasSensors = ['filament_compression', 'filament_tension', 'filament_proportional'].some(
+      sensor => this.sensorKey(sensor) !== undefined
+    )
+
+    return mmuHasBuffer(this.mmuState?.sync_feedback_state, this.mmuUnitConfig, hasSensors)
+  }
+
+  get mmuUnitConfig(): Record<string, unknown> | undefined {
+    const mmuMachine = this.$typedState.printer.printer.mmu_machine
+    const unitName =
+      mmuMachine?.[`unit_${Math.max(this.unit, 0)}` as Klipper.MmuUnitKey]?.name ?? ''
+
+    return this.$typedState.printer.printer.configfile?.settings?.[
+      `mmu_unit ${unitName}`.toLowerCase()
+    ]
+  }
+
+  get mmuBufferName(): string | undefined {
+    return mmuBufferName(this.mmuUnitConfig)
+  }
 
   get syncFeedbackEnabled(): boolean {
     return this.mmuState?.sync_feedback_enabled ?? false
@@ -549,6 +589,22 @@ export default class MmuMixin extends Vue {
       ?.mmu_calibration_bowden_lengths
   }
 
+  get bowdenLength(): number | undefined {
+    const unit = this.unitDetails(Math.max(this.unit, 0))
+    const variables: Record<string, unknown> =
+      this.$typedState.printer.printer.save_variables?.variables ?? {}
+    // Happy Hare 4.x: one list per unit; 3.x: one list for the gates of all units
+    const unitLengths = variables[`mmu_${unit.name}_bowden_lengths`.toLowerCase()]
+    const lengths = unitLengths ?? variables.mmu_calibration_bowden_lengths
+    if (!Array.isArray(lengths)) return undefined
+
+    const firstGate = unitLengths ? unit.firstGate : 0
+    const gate = unit.variableBowdenLengths ? this.gate - firstGate : 0
+    const length = lengths[gate] ?? lengths[0]
+
+    return typeof length === 'number' && length > 0 ? length : undefined
+  }
+
   get varsFilamentRemaining(): number {
     return (
       this.mmuState?.filament_cut_fragment ??
@@ -654,4 +710,55 @@ export default class MmuMixin extends Vue {
   fromColorString(color: string | null): string {
     return color ? new TinyColor(color).toHex8String().toUpperCase() : this.NO_FILAMENT_COLOR
   }
+}
+
+export interface MmuGateWeight {
+  remaining: number
+  total: number
+}
+
+interface MmuGateWeightSpool {
+  remaining_weight?: number | null
+  initial_weight?: number | null
+  filament?: { weight?: number | null } | null
+}
+
+export function mmuGateWeight(
+  spool: MmuGateWeightSpool | null,
+  remainingWeight: number | undefined,
+  initialWeight: number | undefined
+): MmuGateWeight | null {
+  if (spool) {
+    const remaining = spool.remaining_weight ?? null
+    const total = spool.initial_weight || spool.filament?.weight || 0
+
+    return remaining === null || total <= 0 ? null : { remaining, total }
+  }
+
+  const remaining = remainingWeight ?? -1
+  const total = initialWeight ?? -1
+
+  return remaining < 0 || total <= 0 ? null : { remaining, total }
+}
+
+export function mmuGateWeightPercent(weight: MmuGateWeight | null): number {
+  if (!weight || weight.total <= 0) return -1
+
+  return Math.ceil(Math.max(0, Math.min(100, (weight.remaining / weight.total) * 100)))
+}
+
+export function mmuGateWeightText(weight: MmuGateWeight | null): string | null {
+  if (!weight) return null
+
+  const { remaining, total } = weight
+  if (total >= 1000) {
+    let totalRound = Math.floor(total / 1000)
+    if (totalRound !== total / 1000) {
+      totalRound = Math.round(total / 100) / 10
+    }
+
+    return `${Math.round(remaining)}g / ${totalRound}kg`
+  }
+
+  return `${Math.round(remaining)} / ${Math.round(total)}g`
 }

@@ -1371,6 +1371,7 @@ app:
       grip: Grip
       release: Release
       reset: Reset
+      scan_nfc: Scan NFC
     title:
       headline: Mmu
       mmu_maintenance: MMU Maintenance
@@ -1386,6 +1387,8 @@ app:
       filament_name: Filament Name
       load_speed: Load speed override
       material: Material
+      td: TD
+      vendor: Vendor
       reset: Reset
       temperature: Temperature
       motor_sync: Extruder Motor Sync
@@ -1428,7 +1431,6 @@ app:
       exit: Exit
       extruder: Extruder
       filament_position: Filament Position
-      flow: FLOW
       gear: Gear
       hub_gate: Hub (Gate)
       last_error: Last Error
@@ -1441,10 +1443,30 @@ app:
       tool: Tool
       toolhead: Toolhead
       tools: Tools
+      bowden_length: Bowden %{length}mm
+      disabled: Disabled
+      flowguard: FLOWGUARD
+      flowrate: FLOWRATE
+      homing_to: Homing to %{sensor}
+      inactive: Inactive
+      static: Static
+      tangle_prevention: Anti-tangle
+      tangle_prevention_boosted: Boost
     tooltip:
       empty: Empty
+      measured_color: Measured color
+      weight: Weight
       color: Color
       spoolid: Spool ID
+      buffer_model: 'Model: %{value}'
+      drive_extruder: 'Drive: extruder only'
+      drive_gear: 'Drive: gear only'
+      drive_gear_extruder: 'Drive: gear + extruder'
+      drive_synced: 'Drive: gear synced to extruder'
+      encoder_analog: 'Analog: %{value}'
+      flow_rate_calibrated: 'Calibrated flow rate: %{value}'
+      rd_correction: 'Rotation distance correction: %{value}'
+      reset_encoder: Reset encoder
     msg:
       reset_gate_map_confirmation: This will reset the entire gate map back to
         the default defined in 'mmu_parameters.cfg' or empty map if no defaults
@@ -1463,6 +1485,7 @@ app:
       no_matching_spool: No matching spool found
       are_you_sure: Are you sure?
       bad_temperature: Temperature out of range
+      bad_td: TD must be a positive number
       filament_available: Filament available in gate
       filament_unknown: Unknown filament state (please set)
       filament_empty: Filament not available
