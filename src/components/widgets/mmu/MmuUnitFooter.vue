@@ -445,8 +445,13 @@ export default class MmuUnitFooter extends Mixins(BrowserMixin, StateMixin, MmuM
   }
 
   get unitHeaterTemp() {
+    // With per-gate heaters this is the highest target of the cycle, not the selected gate's
     const dryingTemp = this.unitDrying?.temp
-    if (typeof dryingTemp === 'number' && dryingTemp > 0) {
+    if (
+      typeof dryingTemp === 'number' &&
+      dryingTemp > 0 &&
+      !(this.hasPerGateHeaters && this.unitHeaterObj)
+    ) {
       return `${dryingTemp.toFixed(0)}°C${this.hasPerGateHeaters ? ' ...' : ''}`
     }
 
