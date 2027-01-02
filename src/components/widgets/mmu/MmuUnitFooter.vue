@@ -31,8 +31,7 @@
       </div>
       <v-tooltip
         v-if="showDetails && showClimate"
-        v-model="isTooltipOpen"
-        :disabled="!showReport"
+        :disabled="!report"
         top
         open-delay="500"
       >
@@ -89,7 +88,7 @@
             </span>
           </div>
         </template>
-        <span style="white-space: pre-line">{{ reportCached }}</span>
+        <span style="white-space: pre-line">{{ report }}</span>
       </v-tooltip>
     </div>
   </div>
@@ -163,21 +162,10 @@ export default class MmuUnitFooter extends Mixins(BrowserMixin, StateMixin, MmuM
   readonly showFooter!: boolean
 
   logoError = false
-  isTooltipOpen = false
-  reportCached = ''
 
   @Watch('unitIndex')
   onUnitChanged() {
     this.logoError = false
-  }
-
-  @Watch('isTooltipOpen')
-  onTooltipOpenChanged(open: boolean) {
-    if (!open) return
-    this.reportCached = [
-      ...this.unitReport(),
-      ...(this.showPerGateReport ? [this.generatePerGateReport()] : [])
-    ].join('\n')
   }
 
   get vendorLogo(): string {
@@ -322,8 +310,11 @@ export default class MmuUnitFooter extends Mixins(BrowserMixin, StateMixin, MmuM
     return lines
   }
 
-  get showReport(): boolean {
-    return this.showPerGateReport || this.unitReport().length > 0
+  get report(): string {
+    return [
+      ...this.unitReport(),
+      ...(this.showPerGateReport ? [this.generatePerGateReport()] : [])
+    ].join('\n')
   }
 
   get showPerGateReport(): boolean {
